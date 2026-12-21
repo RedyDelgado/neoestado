@@ -2,13 +2,16 @@
 
 Corrige el rechazo del 17/12/2026 («Missing Source Link for Government Information»): la descripción ahora trae
 los enlaces oficiales completos de cada fuente y el aviso de que NEOESTADO no es el Estado, arriba y a la vista.
-Pegar en Play Console → *Presencia en la tienda → Ficha principal*. Enlaces comprobados el 20/12/2026.
+Pegar en Play Console → *Presencia en la tienda → Ficha principal*. Enlaces comprobados el 20/12/2026. Publicada en Play Console y enviada a revisión el 20/12/2026 con la versión 1.3.2 (6).
+Si la rechazan otra vez: [apelacion.md](apelacion.md).
 
 ## Nombre de la app (máx. 30)
 
 ```
-NEOESTADO: alertas SEACE
+NEOESTADO
 ```
+
+(Se dejó así a propósito: sin «SEACE» ni «Estado» en el título.)
 
 ## Descripción breve (máx. 80)
 
@@ -19,7 +22,7 @@ App privada (no es del Estado): avisos de cotizaciones SEACE y empleo público
 ## Descripción completa (máx. 4000)
 
 ```
-⚠️ AVISO: NEOESTADO es una app privada e independiente. NO es una entidad del Estado, NO representa a ningún organismo público y no está afiliada ni autorizada por el OECE, el MTPE ni SERVIR. Solo reúne información que esas entidades publican en sus portales oficiales.
+AVISO: NEOESTADO es una app privada e independiente. NO es una entidad del Estado, NO representa a ningún organismo público y no está afiliada ni autorizada por el OECE, el MTPE ni SERVIR. Solo reúne información que esas entidades publican en sus portales oficiales.
 
 FUENTES OFICIALES DE LA INFORMACIÓN
 • Contrataciones del Estado – SEACE (Organismo Especializado para las Contrataciones Públicas Eficientes, OECE):
