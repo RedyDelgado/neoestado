@@ -4,9 +4,14 @@ use App\Http\Controllers\AppDownloadController;
 use App\Http\Controllers\AppUsageController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DeliveryController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\SubscriberController;
 use Illuminate\Support\Facades\Route;
+
+// Portada pública: cómo suscribirse (con sesión, «/» lleva al panel)
+Route::get('/', HomeController::class)->name('home');
+Route::get('/como-funciona', HomeController::class)->name('how');
 
 // Descarga de la app de Android (pública: el enlace va en cada informe por correo)
 Route::get('/app', [AppDownloadController::class, 'show'])->name('app.download');
@@ -21,7 +26,6 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
-    Route::redirect('/', '/subscribers');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/envios', [DeliveryController::class, 'index'])->name('deliveries.index');
     Route::get('/uso-app', [AppUsageController::class, 'index'])->name('app-usage.index');

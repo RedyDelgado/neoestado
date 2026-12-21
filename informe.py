@@ -376,18 +376,6 @@ def encabezado(ahora, palabras, entidades, zonas=()):
                if celdas else ""))
 
 
-def aviso_fuentes(fuentes):
-    caidas = [nombre for nombre, ok, _, _ in fuentes if not ok]
-    if not caidas:
-        return ""
-    return (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:20px;'
-            f'background:{C["rojo_tinta"]};border:1px solid {C["rojo_borde"]};border-radius:6px"><tr>'
-            f'<td width="30" valign="top" style="padding:12px 0 0 12px">{img("aviso", 16)}</td>'
-            f'<td style="padding:11px 12px;font-size:13px;line-height:19px;color:{C["rojo"]}">'
-            f'<b>Informe incompleto.</b> No respondió: {h(", ".join(caidas))}. El detalle está en la sección de fuentes.'
-            f'</td></tr></table>')
-
-
 def indicadores(cifras):
     """Indicadores del resumen ejecutivo: [(número, etiqueta, urgente)]. Hasta 3 por fila, repartidos
     parejo (4 -> 2+2, 5 -> 3+2): en un celular, 5 en una fila no caben y se salen de la pantalla."""
@@ -675,7 +663,10 @@ def html_fuentes(fuentes):
     filas = ""
     for i, (nombre, ok, detalle, cobertura) in enumerate(fuentes):
         borde = f"border-top:1px solid {C['linea']};" if i else ""
-        estado = etiqueta("OPERATIVA", "azul") if ok else etiqueta("SIN RESPUESTA", "rojo")
+        # al cliente no se le muestran fallas internas: una fuente que no respondió sale sin etiqueta ni detalle
+        # (el aviso va solo al administrador)
+        estado = etiqueta("OPERATIVA", "azul") if ok else ""
+        detalle = detalle if ok else ""
         filas += (f'<tr><td valign="top" style="{borde}padding:10px 12px;font-size:13px;line-height:19px">'
                   f'<div style="font-weight:600;color:{C["texto"]}">{h(nombre)}</div>'
                   f'<div style="font-size:12px;color:{C["suave"]}">{h(cobertura)}</div></td>'
@@ -736,9 +727,7 @@ def construir_informe(ahora, palabras, convs, grupos, fuentes, seguidas=(), zona
     if empleos is not None:
         partes.append(f"En empleos hay {plural(len(ofertas), 'oferta', 'ofertas')}"
                       f" ({plural(sum(o['nuevo'] for o in ofertas), 'nueva', 'nuevas')}).")
-    if con_uniq and convs is None:
-        partes.append("La página de cotizaciones de la UNIQ no respondió hoy.")
-    elif con_uniq:
+    if con_uniq and convs is not None:
         partes.append(f"En la UNIQ hay {plural(len(convs), 'cotización activa', 'cotizaciones activas')}"
                       f" ({plural(len(uniq_nuevas), 'nueva', 'nuevas')}).")
     frase = " ".join(partes)
@@ -752,7 +741,6 @@ def construir_informe(ahora, palabras, convs, grupos, fuentes, seguidas=(), zona
         cuerpo += (boton(enlace_app, "Descargar la app NEOESTADO (Android)", "app")
                    + f'<div style="margin-top:6px;font-size:12px;line-height:18px;color:{C["suave"]}">Ábrelo desde tu celular, '
                    'instala la app y entra con este mismo correo: tendrás tus oportunidades a la mano y avisos de lo nuevo.</div>')
-    cuerpo += aviso_fuentes(fuentes)
     cuerpo += seccion(next(numero), "s_resumen", "Resumen ejecutivo")
     cifras = ([(len(todos), "Coincidencias", False)] if palabras else [])
     cifras += [(len(en_entidades) + len(en_zonas), "Entidades y regiones", False)] if (seguidas or zonas) else []
@@ -772,9 +760,7 @@ def construir_informe(ahora, palabras, convs, grupos, fuentes, seguidas=(), zona
     # (coincidencias y regiones), así lo que Gmail llegara a cortar es lo menos urgente.
     if con_uniq:
         cuerpo += seccion(next(numero), "s_uniq", "Cotizaciones UNIQ activas", "Todas las convocatorias vigentes, por fecha límite.")
-        if convs is None:
-            cuerpo += f'<p style="font-size:14px;color:{C["rojo"]}">La fuente no respondió hoy.</p>'
-        elif not convs:
+        if not convs:
             cuerpo += f'<p style="font-size:14px;color:{C["suave"]}">No hay convocatorias activas hoy.</p>'
         else:
             cuerpo += html_uniq(convs, ahora, completo)
@@ -883,8 +869,8 @@ def texto_informe(ahora, palabras, convs, grupos, fuentes, frase, seguidas=(), z
     lineas += ["", f"{next(numero)}. RESUMEN EJECUTIVO", frase]
     if con_uniq:
         lineas += ["", f"{next(numero)}. COTIZACIONES UNIQ ACTIVAS"]
-        if convs is None:
-            lineas.append("La fuente no respondió hoy.")
+        if not convs:
+            lineas.append("No hay convocatorias activas hoy.")
         for c in convs or []:
             lineas += [f"  {'[NUEVA] ' if c['nueva'] else ''}{oracion(c['titulo'])}",
                        f"    {c['tipo']} · N° {c['numero']} · {nombre_propio(c['dependencia'])} · "
@@ -897,7 +883,7 @@ def texto_informe(ahora, palabras, convs, grupos, fuentes, frase, seguidas=(), z
         lineas += ["", f"{next(numero)}. REGIONES QUE SIGUES"] + texto_grupos(zonas, ahora, nombre_zona, completo)
     if empleos is not None:
         lineas += ["", f"{next(numero)}. OFERTAS DE EMPLEO"] + texto_empleos(empleos, ahora)
-    lineas += ["", "FUENTES"] + [f"  {n}: {'operativa' if ok else 'SIN RESPUESTA'} · {d} · {cob}" for n, ok, d, cob in fuentes]
+    lineas += ["", "FUENTES"] + [f"  {n}: operativa · {d} · {cob}" if ok else f"  {n} · {cob}" for n, ok, d, cob in fuentes]
     return "\n".join(lineas)
 
 
@@ -958,14 +944,21 @@ def texto_telegram(ahora, perfil, convs, grupos, seguidas=(), zonas=(), empleos=
     return texto if len(texto) <= LIMITE_TELEGRAM else texto[:LIMITE_TELEGRAM].rsplit("\n", 1)[0] + "\n…"
 
 
-def construir_alerta(detalle, ahora):
-    """Correo de falla: un informe no se pudo generar o enviar (fuentes caídas, configuración errónea...)."""
-    asunto = f"Monitor de contrataciones: no se pudo generar el informe – {ahora:%d/%m/%Y %H:%M}"
-    texto = f"No se pudo generar o enviar el informe de hoy.\n\n{detalle}"
-    cuerpo = (marca("No se pudo generar el informe", ahora)
-              + f'<p style="margin:18px 0 10px;font-size:14px;line-height:22px;color:{C["cuerpo"]}">'
-                f'Revisa si las páginas de las fuentes cambiaron o están caídas, o si hay un error en la '
-                f'configuración. Detalle técnico:</p>'
+def construir_alerta(detalle, ahora, incompleto=False):
+    """Correo de falla: un informe no se pudo generar o enviar (fuentes caídas, configuración errónea...).
+    incompleto=True: el informe sí salió, pero sin la descarga de la PC recolectora (puede tener menos resultados)."""
+    if incompleto:
+        asunto = f"Monitor de contrataciones: el informe salió incompleto – {ahora:%d/%m/%Y %H:%M}"
+        texto = f"El informe de hoy se envió, pero puede estar incompleto.\n\n{detalle}"
+        titulo, intro = "El informe salió incompleto", "El informe se envió, pero le faltan datos. Detalle:"
+    else:
+        asunto = f"Monitor de contrataciones: no se pudo generar el informe – {ahora:%d/%m/%Y %H:%M}"
+        texto = f"No se pudo generar o enviar el informe de hoy.\n\n{detalle}"
+        titulo = "No se pudo generar el informe"
+        intro = ("Revisa si las páginas de las fuentes cambiaron o están caídas, o si hay un error en la "
+                 "configuración. Detalle técnico:")
+    cuerpo = (marca(titulo, ahora)
+              + f'<p style="margin:18px 0 10px;font-size:14px;line-height:22px;color:{C["cuerpo"]}">{intro}</p>'
               + f'<pre style="white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;'
                 f'line-height:17px;background:{C["cabecera"]};border:1px solid {C["linea"]};border-radius:6px;'
                 f'padding:12px;margin:0">{h(detalle)}</pre>')

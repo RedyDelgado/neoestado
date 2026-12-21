@@ -237,9 +237,9 @@ class _ItemList extends StatelessWidget {
               padding: const EdgeInsets.all(32),
               child: Text(
                 items.isEmpty && checked
-                    ? 'Hoy no hay ${job ? 'ofertas' : 'oportunidades'} que coincidan con lo que elegiste. Volvemos a revisar mañana a las 7:00.'
+                    ? 'Hoy no hay ${job ? 'ofertas' : 'oportunidades'} que coincidan con lo que elegiste. Volvemos a revisar mañana a las 8:00.'
                     : items.isEmpty
-                    ? 'Aún no hay resultados. Cada mañana a las 7:00 revisamos los portales y aquí verás lo que coincide con lo que elegiste.'
+                    ? 'Aún no hay resultados. Cada mañana a las 8:00 revisamos los portales y aquí verás lo que coincide con lo que elegiste.'
                     : 'Nada nuevo desde la última revisión.',
                 textAlign: TextAlign.center,
               ),

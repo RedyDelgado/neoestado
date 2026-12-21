@@ -7,6 +7,12 @@ return [
     'currency' => env('PANEL_CURRENCY', 'S/'),
     'expiring_days' => 3, // "por vencer" y aviso previo
 
+    // Portada pública: número de Yape/Plin (y de WhatsApp para enviar la captura) y a nombre de quién sale el pago
+    'contact' => [
+        'phone' => env('PANEL_PAY_PHONE'),
+        'holder' => env('PANEL_PAY_HOLDER'),
+    ],
+
     // Telegram (BotFather): token y nombre de usuario del bot (sin @)
     'telegram' => [
         'token' => env('TELEGRAM_BOT_TOKEN'),

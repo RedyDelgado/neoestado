@@ -2,7 +2,7 @@
 
 # Monitor de Contrataciones Públicas
 
-Todos los días a las 07:00 (hora de Lima) envía **un informe** por correo, con este orden:
+Todos los días a las 08:00 (hora de Lima) envía **un informe** por correo, con este orden:
 
 1. **Resumen ejecutivo**: coincidencias, nuevas, por cerrar (2 días o menos) y cotizaciones UNIQ
    activas, más una frase que lo resume.
@@ -361,7 +361,7 @@ de las palabras clave está en la sección [Palabras clave](#palabras-clave).
 
 **Cambiar la hora:** cambia `HORA_LIMA` al inicio de `install.sh` y vuelve a correrlo.
 El cron de Ubuntu ignora `CRON_TZ`, así que el instalador traduce la hora de Lima a la hora del
-servidor (en un VPS en UTC, 07:00 Lima = 12:00). Si el servidor usa una zona con horario de verano,
+servidor (en un VPS en UTC, 08:00 Lima = 13:00). Si el servidor usa una zona con horario de verano,
 vuelve a correr `install.sh` después de cada cambio de hora.
 
 ## Desinstalar todo

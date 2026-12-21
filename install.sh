@@ -6,7 +6,7 @@ set -euo pipefail
 
 APP=/opt/cotizaciones-uniq
 USR=cotizbot
-HORA_LIMA="07:00"   # hora de envío, en hora de Lima
+HORA_LIMA="08:00"   # hora de envío, en hora de Lima
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 confirmar() { read -rp "$1 [s/N] " r; [[ ${r,,} == s* ]]; }

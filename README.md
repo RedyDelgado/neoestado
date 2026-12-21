@@ -46,7 +46,7 @@ Cada suscriptor elige qué seguir:
 
 1. **Registras** al suscriptor en el panel con sus correos y lo que quiere seguir.
 2. **Registras su pago** (Yape, Plin…): queda activo 15 días y **recibe su primer informe en unos minutos**.
-3. **Cada día a las 07:00** (hora de Lima) recibe su informe con lo nuevo marcado.
+3. **Cada día a las 08:00** (hora de Lima) recibe su informe con lo nuevo marcado.
 4. Si **no renueva**, deja de recibir solo. Si paga de nuevo, vuelve solo.
 
 ## 3. Tu día a día como administrador
@@ -60,7 +60,7 @@ flowchart TD
     C --> D{"¿Quiere Telegram?"}
     D -- Sí --> E["Le envías su enlace personal<br/>(está en Editar → Telegram)<br/>y él pulsa «Iniciar»"]
     D -- No --> F
-    E --> F(["Recibe su primer informe en minutos<br/>y luego uno cada día a las 07:00"])
+    E --> F(["Recibe su primer informe en minutos<br/>y luego uno cada día a las 08:00"])
     F --> G["3 días antes de vencer<br/>le llega un aviso por Telegram"]
     G --> H{"¿Renueva?"}
     H -- Sí --> I["Cobros: registrar el nuevo pago<br/>(los días se suman al final)"]
@@ -108,7 +108,7 @@ flowchart LR
     end
 
     DB[("SQLite<br/>suscriptores y pagos")]
-    BOT["Bot Python<br/>(cron 07:00 Lima)"]
+    BOT["Bot Python<br/>(cron 08:00 Lima)"]
 
     subgraph Fuentes["Portales públicos"]
         SEACE["SEACE<br/>contrataciones menores y<br/>procedimientos de selección"]
@@ -146,7 +146,7 @@ flowchart LR
 ```mermaid
 sequenceDiagram
     autonumber
-    participant Cron as Cron 07:00
+    participant Cron as Cron 08:00
     participant Bot as Bot Python
     participant Panel as Panel Laravel
     participant Portales as SEACE · UNIQ · Empleos Perú · SERVIR

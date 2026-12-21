@@ -18,7 +18,7 @@ import smtplib
 import sys
 import time
 import traceback
-from datetime import datetime
+from datetime import datetime, timedelta
 from email.message import EmailMessage
 from email.utils import formataddr
 from logging.handlers import RotatingFileHandler
@@ -615,9 +615,10 @@ def estado_de(estado, perfil):
     return estado.setdefault("perfiles", {}).setdefault(perfil.get("clave") or perfil["nombre"], {})
 
 
-def generar(perfil, s, ahora, estado, uniq_base, uniq_error):
+def generar(perfil, s, ahora, estado, uniq_base, uniq_error, caidas=None):
     """Informe de un perfil: (asunto, texto, html, ids_uniq, ids_seace, seace_fallo, ids_empleos, empleos_fallo,
-    resumen para Telegram, datos para la app móvil)."""
+    resumen para Telegram, datos para la app móvil). caidas: lista donde se anotan las fuentes que no respondieron
+    (para el aviso al admin; el informe del cliente no las menciona)."""
     propio = estado_de(estado, perfil)
     fuentes = []
     convs = leer_uniq(uniq_base, uniq_error, propio, fuentes) if perfil["uniq"] else None
@@ -657,6 +658,8 @@ def generar(perfil, s, ahora, estado, uniq_base, uniq_error):
     else:
         grupos_empleo, enlaces_empleo, empleo_ids, empleo_fallo = None, {}, set(), False
 
+    if caidas is not None:
+        caidas += [f"{n} ({d})" for n, ok, d, _ in fuentes if not ok]
     if fuentes and all(not ok for _, ok, _, _ in fuentes):
         raise RuntimeError("Ninguna fuente respondió:\n" + "\n".join(f"- {n}: {d}" for n, _, d, _ in fuentes))
     asunto, texto, cuerpo = informe.construir_informe(ahora, perfil["palabras"], convs, grupos, fuentes, seguidas, zonas,
@@ -671,8 +674,9 @@ def generar(perfil, s, ahora, estado, uniq_base, uniq_error):
 
 
 def destinatarios_de_alerta(perfiles):
-    """A quién van los avisos técnicos: MAIL_ALERTAS, si no MAIL_TO, si no el primer perfil."""
-    return lista(os.environ.get("MAIL_ALERTAS")) or lista(os.environ.get("MAIL_TO")) or (perfiles[0]["correos"] if perfiles else [])
+    """A quién van los avisos técnicos: MAIL_ALERTAS, si no MAIL_TO. Nunca a un suscriptor: el cliente no debe
+    enterarse de fallas internas (si no hay ninguno de los dos, el aviso solo queda en el log)."""
+    return lista(os.environ.get("MAIL_ALERTAS")) or lista(os.environ.get("MAIL_TO"))
 
 
 # ---------------------------------------------------------------------- main
@@ -683,7 +687,7 @@ _cerrojo = None
 def tomar_cerrojo(esperar=0):
     """Una sola ejecución a la vez (la diaria y la de pendientes no deben pisarse el estado). True si lo obtuvo.
     esperar: segundos que aguarda su turno si otra ejecución lo tiene (la diaria espera; la de pendientes no:
-    a las 07:00 corren las dos a la vez y la diaria no debe perderse). En Windows no hay fcntl (solo desarrollo)."""
+    a las 08:00 corren las dos a la vez y la diaria no debe perderse). En Windows no hay fcntl (solo desarrollo)."""
     global _cerrojo
     try:
         import fcntl
@@ -703,6 +707,9 @@ def tomar_cerrojo(esperar=0):
 
 
 ESPERA_DESCARGA = 90 * 60  # el informe de la mañana espera hasta hora y media a que llegue la descarga de la PC
+VIEJA_MAX = timedelta(hours=48)  # sin descarga de hoy, el informe usa la última que haya si no pasa de 2 días
+SIN_DESCARGA = ("La descarga de la PC recolectora no llegó a tiempo (el SEACE y SERVIR bloquean la IP del VPS). "
+                "Revisa que la PC esté encendida y la tarea «NEOESTADO recolector» activa.")
 
 
 def usar_descarga(s, estado, ahora, esperar=False):
@@ -723,6 +730,14 @@ def usar_descarga(s, estado, ahora, esperar=False):
                      datos.get("origen", "?"), n)
             return datos
         if time.monotonic() >= limite:
+            if esperar and datos is not None and datetime.now(uniq.LIMA) - descarga.generado(datos) <= VIEJA_MAX:
+                # mejor la última descarga que consultar en vivo desde el VPS (bloqueado): el cliente recibe
+                # su informe completo con lo vigente, sin avisos de falla
+                n = descarga.importar(s, datos, estado)
+                log.warning("No llegó la descarga de hoy: se usa la del %s (%d consultas)",
+                            f"{descarga.generado(datos):%d/%m %H:%M}", n)
+                datos["vieja"] = True
+                return datos
             if datos is not None:
                 log.warning("La última descarga es del %s: muy vieja; se consulta en vivo", f"{descarga.generado(datos):%d/%m %H:%M}")
             else:
@@ -825,11 +840,14 @@ def main():
     ahora = datetime.now(uniq.LIMA)
 
     fallos = []  # un informe que falla no impide los demás; al final sale un solo aviso con todo
+    avisos = []  # el informe salió, pero con datos de menos (descarga vieja, una fuente caída): solo lo sabe el admin
 
     def avisar(perfiles):
-        if fallos and not sin_envio:
+        destinatarios = destinatarios_de_alerta(perfiles)
+        if (fallos or avisos) and not sin_envio and destinatarios:
             try:
-                enviar(*informe.construir_alerta("\n\n".join(fallos), ahora), destinatarios_de_alerta(perfiles))
+                enviar(*informe.construir_alerta("\n\n".join(fallos + avisos), ahora, incompleto=not fallos),
+                       destinatarios)
             except Exception:
                 log.exception("Tampoco se pudo enviar el correo de alerta")
 
@@ -895,17 +913,19 @@ def main():
             guardar_estado(estado, ahora)
             log.info("App actualizada con la descarga de %s", usada["generado"])
             return 0
-        if diario and usada is None:
-            fallos.append("El informe salió sin la descarga de la PC recolectora (no llegó a tiempo): el SEACE y SERVIR "
-                          "bloquean la IP del VPS, así que es probable que falten resultados. Revisa que la PC esté "
-                          "encendida y la tarea «NEOESTADO recolector» activa.")
+        if diario and (usada is None or usada.get("vieja")):
+            avisos.append(SIN_DESCARGA + (f" Se usó la descarga del {descarga.generado(usada):%d/%m %H:%M}."
+                                          if usada else " Se consultó en vivo y es probable que falten resultados."))
         uniq_base, uniq_error = descargar_uniq(s, ahora) if any(x["uniq"] for x in perfiles) else (None, None)
         tipo = "pendiente" if args.pendientes else "manual" if args.perfil else "diario"  # para el módulo «Envíos»
         for perfil in perfiles:
             try:
                 log.info("Perfil %s", perfil["nombre"])
+                caidas = []
                 (asunto, texto, cuerpo, ids_uniq, seace_ids, seace_fallo, empleo_ids, empleo_fallo, resumen_telegram,
-                 datos_app) = generar(perfil, s, ahora, estado, uniq_base, uniq_error)
+                 datos_app) = generar(perfil, s, ahora, estado, uniq_base, uniq_error, caidas)
+                if caidas and not sin_envio:
+                    avisos.append(f"Perfil [{perfil['nombre']}]: no respondió " + "; ".join(caidas))
                 if args.html_preview:
                     ficha = re.sub(r"\W+", "_", perfil["nombre"])
                     archivo = DIR / ("preview.html" if len(perfiles) == 1 else f"preview_{ficha}.html")

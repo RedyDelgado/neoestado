@@ -39,10 +39,10 @@
             {{-- Aviso cuando el informe diario no corrió --}}
             @if (! $dailyRan && $missing->isNotEmpty())
                 <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                    @if ($esHoy && now()->lt(today()->setTime(7, 15)))
-                        El informe diario sale a las <b>07:00</b>: todavía no le toca.
+                    @if ($esHoy && now()->lt(today()->setTime(9, 35)))
+                        El informe diario sale a las <b>08:00</b>: todavía no le toca.
                     @else
-                        <b>El informe diario de las 07:00 no se registró este día.</b> Puede que el bot no haya corrido o que no haya
+                        <b>El informe diario de las 08:00 no se registró este día.</b> Puede que el bot no haya corrido o que no haya
                         podido avisar al panel. Revisa en el VPS: <code class="rounded bg-white/70 px-1">tail -n 30 /opt/cotizaciones-uniq/logs/bot.log</code>
                     @endif
                 </div>
@@ -52,7 +52,7 @@
             <x-card class="overflow-hidden !p-0">
                 <div class="border-b border-slate-200 px-5 py-4">
                     <h2 class="text-sm font-semibold text-slate-900">Envíos registrados</h2>
-                    <p class="text-xs text-slate-500">Cada vez que el bot procesó a un suscriptor (diario a las 07:00, tras un pago o manual).</p>
+                    <p class="text-xs text-slate-500">Cada vez que el bot procesó a un suscriptor (diario a las 08:00, tras un pago o manual).</p>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="panel-table w-full min-w-[640px] text-left text-sm">
