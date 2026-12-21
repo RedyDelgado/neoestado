@@ -198,11 +198,13 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 8),
                       // Exigido por Google Play para apps con información pública: no somos el Estado y de dónde sale.
                       Text(
-                        'NEOESTADO es un servicio independiente: no es una entidad del Estado ni está vinculado a ninguna. '
-                        'La información viene de los portales públicos SEACE, Empleos Perú (MTPE) y Talento Perú (SERVIR).',
+                        avisoNoEsEstado,
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
                       ),
+                      const SizedBox(height: 8),
+                      Text('Fuentes oficiales', style: Theme.of(context).textTheme.labelLarge),
+                      const FuentesOficiales(centrado: true),
                       TextButton(
                         onPressed: () => openUrl(context, '${Config.apiUrl}/privacidad'),
                         child: const Text('Política de privacidad'),

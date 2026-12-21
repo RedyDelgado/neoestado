@@ -45,16 +45,14 @@ class AboutScreen extends StatelessWidget {
           ),
           const _Bloque(
             icono: Icons.verified_outlined,
-            titulo: 'Importante',
-            texto: 'NEOESTADO no es una entidad del Estado ni está vinculado a ninguna. Antes de cotizar o postular, '
-                'revisa siempre las bases y los plazos en el portal oficial (el botón «Bases» o «Ver» de cada aviso '
-                'te lleva ahí).',
+            titulo: 'No somos el Estado',
+            texto: '$avisoNoEsEstado El botón «Bases» o «Ver» de cada aviso te lleva a la publicación original.',
           ),
           const _Bloque(
             icono: Icons.public,
-            titulo: 'Fuentes',
-            texto: 'Contrataciones: SEACE (seace.gob.pe). Empleos: Empleos Perú del MTPE (empleosperu.gob.pe) y '
-                'Talento Perú de SERVIR (talentoperu.servir.gob.pe). La UNIQ: su portal de cotizaciones en línea.',
+            titulo: 'Fuentes oficiales',
+            texto: 'Toca un enlace para abrir el portal oficial:',
+            extra: FuentesOficiales(),
           ),
           OutlinedButton.icon(
             onPressed: () => openUrl(context, '${Config.apiUrl}/privacidad'),
@@ -76,12 +74,13 @@ class AboutScreen extends StatelessWidget {
 }
 
 class _Bloque extends StatelessWidget {
-  const _Bloque({required this.icono, required this.titulo, required this.texto, this.destacado = false});
+  const _Bloque({required this.icono, required this.titulo, required this.texto, this.destacado = false, this.extra});
 
   final IconData icono;
   final String titulo;
   final String texto;
   final bool destacado;
+  final Widget? extra;
 
   @override
   Widget build(BuildContext context) {
@@ -105,6 +104,7 @@ class _Bloque extends StatelessWidget {
                   Text(titulo, style: t.titleMedium?.copyWith(color: Marca.v950, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 4),
                   Text(texto, style: t.bodyMedium?.copyWith(color: Marca.cuerpo, height: 1.4)),
+                  if (extra != null) ...[const SizedBox(height: 6), extra!],
                 ],
               ),
             ),

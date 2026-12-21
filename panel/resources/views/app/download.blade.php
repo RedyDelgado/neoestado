@@ -26,7 +26,13 @@
         <div class="mt-3 rounded-xl border border-marca-200 bg-marca-50 px-4 py-3 text-sm text-marca-950">
             <b>Sin fines de lucro.</b> El aporte de cada suscriptor se usa únicamente para el mantenimiento del sistema y el pago de los servicios básicos: el servidor, el correo de envío y la conexión.
         </div>
-        <p class="mt-3 text-xs text-slate-500">NEOESTADO no es una entidad del Estado. Revisa siempre las bases y plazos en el portal oficial antes de cotizar o postular.</p>
+        <p class="mt-3 text-xs text-slate-500">NEOESTADO es un servicio privado e independiente: no es una entidad del Estado ni representa a ningún organismo público. Revisa siempre las bases y plazos en el portal oficial antes de cotizar o postular.</p>
+        <p class="mt-3 text-xs font-semibold text-slate-600">Fuentes oficiales</p>
+        <ul class="mt-1 space-y-1 text-xs text-slate-500">
+            <li>SEACE (OECE): <a class="text-marca-700 underline" href="https://prod4.seace.gob.pe/openegocio/" rel="noopener" target="_blank">prod4.seace.gob.pe/openegocio</a> · <a class="text-marca-700 underline" href="https://prod6.seace.gob.pe/buscador-publico/contrataciones" rel="noopener" target="_blank">contrataciones menores</a></li>
+            <li>Empleos Perú (MTPE): <a class="text-marca-700 underline" href="https://www.empleosperu.gob.pe/" rel="noopener" target="_blank">empleosperu.gob.pe</a></li>
+            <li>Talento Perú (SERVIR): <a class="text-marca-700 underline" href="https://app.servir.gob.pe/DifusionOfertasExterno/faces/consultas/ofertas_laborales.xhtml" rel="noopener" target="_blank">app.servir.gob.pe</a></li>
+        </ul>
     </div>
 
     <div class="mx-auto mt-4 max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -38,6 +44,11 @@
             <li>Toca <b>Instalar</b> y luego <b>Abrir</b>.</li>
             <li>Entra con el <b>mismo correo con el que te registraste</b>: te llega un código de 6 dígitos a ese correo.</li>
         </ol>
+        <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <b>¿Sale «No se instaló la app»?</b> Tu celular ya tiene otra copia de NEOESTADO (de Google Play o una versión anterior) firmada de otra forma, y Android no deja instalar encima.
+            Ve a <b>Ajustes → Aplicaciones → NEOESTADO → Desinstalar</b>, y vuelve a abrir el archivo descargado. Tus palabras clave y regiones no se pierden: están guardadas en tu cuenta.
+            Si aún falla, borra el archivo, descárgalo de nuevo y revisa que tengas espacio libre.
+        </div>
         <p class="mt-4 text-xs text-slate-500">Solo pueden entrar los suscriptores con el servicio vigente. Para iPhone la app aún no está disponible; sigue recibiendo tu informe por correo.</p>
     </div>
 @endsection

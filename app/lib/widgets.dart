@@ -47,6 +47,53 @@ Future<void> openUrl(BuildContext context, String? url) async {
   }
 }
 
+/// Fuentes oficiales de lo que muestra la app. Google Play exige enlaces visibles y funcionales a cada fuente
+/// del Estado y el aviso de que NEOESTADO no es una entidad pública (política de afirmaciones engañosas).
+const fuentesOficiales = <(String, String)>[
+  ('SEACE · Oportunidades de negocio (OECE)', 'https://prod4.seace.gob.pe/openegocio/'),
+  ('SEACE · Contrataciones menores (OECE)', 'https://prod6.seace.gob.pe/buscador-publico/contrataciones'),
+  ('Empleos Perú (MTPE)', 'https://www.empleosperu.gob.pe/'),
+  ('Talento Perú (SERVIR)', 'https://app.servir.gob.pe/DifusionOfertasExterno/faces/consultas/ofertas_laborales.xhtml'),
+];
+
+const avisoNoEsEstado = 'NEOESTADO es una app privada e independiente: no es una entidad del Estado, no representa a '
+    'ningún organismo público ni está autorizada por el OECE, el MTPE o SERVIR. La información proviene de sus '
+    'portales oficiales; confirma siempre bases y plazos en la publicación original.';
+
+/// Lista de enlaces a las fuentes oficiales, cada uno abre el portal del Estado.
+class FuentesOficiales extends StatelessWidget {
+  const FuentesOficiales({super.key, this.centrado = false});
+
+  final bool centrado;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: centrado ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+      children: [
+        for (final (nombre, url) in fuentesOficiales)
+          InkWell(
+            onTap: () => openUrl(context, url),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: '$nombre\n', style: t.bodySmall?.copyWith(fontWeight: FontWeight.w600)),
+                  TextSpan(
+                    text: url,
+                    style: t.bodySmall?.copyWith(color: Marca.v700, decoration: TextDecoration.underline),
+                  ),
+                ]),
+                textAlign: centrado ? TextAlign.center : TextAlign.start,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 String fechaCorta(DateTime d) => DateFormat("d MMM", 'es').format(d);
 String fechaHora(DateTime d) => DateFormat("EEE d MMM, HH:mm", 'es').format(d);
 String fechaLarga(DateTime d) => DateFormat("d 'de' MMMM 'de' y", 'es').format(d);
