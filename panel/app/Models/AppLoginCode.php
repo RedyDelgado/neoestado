@@ -10,7 +10,7 @@ class AppLoginCode extends Model
 {
     public const MAX_ATTEMPTS = 5;
 
-    protected $fillable = ['subscriber_id', 'email', 'code_hash', 'attempts', 'expires_at'];
+    protected $fillable = ['subscriber_id', 'email', 'name', 'code_hash', 'attempts', 'expires_at'];
 
     protected function casts(): array
     {

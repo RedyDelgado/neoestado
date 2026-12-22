@@ -28,11 +28,13 @@ Route::prefix('bot')->middleware(['auth:sanctum', 'abilities:bot', 'throttle:60,
 // App móvil del suscriptor: entra con su correo registrado (código por correo o Google) y recibe un token con la habilidad "app".
 Route::prefix('app')->group(function () {
     Route::post('login/code', [AuthController::class, 'requestCode'])->middleware('throttle:5,1');
+    Route::post('register/code', [AuthController::class, 'requestRegistrationCode'])->middleware('throttle:5,1');
     Route::post('login/verify', [AuthController::class, 'verifyCode'])->middleware('throttle:10,1');
     Route::post('login/google', [AuthController::class, 'google'])->middleware('throttle:10,1');
 
     Route::middleware(['auth:sanctum', 'abilities:app', 'throttle:60,1'])->group(function () {
         Route::get('me', [AccountController::class, 'show']);
+        Route::delete('me', [AccountController::class, 'destroy']);
         Route::put('preferences', [AccountController::class, 'updatePreferences']);
         Route::get('feed', [AccountController::class, 'feed']);
         Route::get('regions', [AccountController::class, 'regions']);

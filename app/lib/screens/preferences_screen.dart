@@ -18,6 +18,9 @@ class PreferencesScreen extends StatefulWidget {
 class _PreferencesScreenState extends State<PreferencesScreen> {
   late final Preferences _p = widget.account.preferences.copy();
   late final _salary = TextEditingController(text: _p.minSalary?.toString() ?? '');
+  final _keywords = GlobalKey<TagEditorState>();
+  final _entities = GlobalKey<TagEditorState>();
+  final _jobKeywords = GlobalKey<TagEditorState>();
   bool _saving = false;
   String? _error;
 
@@ -37,6 +40,13 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
   }
 
   Future<void> _save() async {
+    // lo que escribió sin tocar «+» también cuenta
+    for (final editor in [_keywords, _entities, _jobKeywords]) {
+      if (editor.currentState?.commit() == false) {
+        setState(() => _error = 'Revisa lo marcado en rojo.');
+        return;
+      }
+    }
     _p.minSalary = int.tryParse(_salary.text.trim());
     setState(() {
       _saving = true;
@@ -61,7 +71,8 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
     final t = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Qué quiero recibir')),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      // no es un ListView: ese descarta lo que sale de la pantalla y se perdería lo escrito
+      body: SingleChildScrollView(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('Elige una o las dos opciones y dinos qué buscar. Cada mañana revisamos los portales del Estado por ti.',
             style: t.textTheme.bodyMedium?.copyWith(color: t.colorScheme.onSurfaceVariant)),
         const SizedBox(height: 16),
@@ -73,6 +84,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
           onChanged: (v) => setState(() => _p.purchasesEnabled = v),
           children: [
             TagEditor(
+              key: _keywords,
               label: 'Palabras clave',
               hint: 'Ej.: cemento, "sistema académico"',
               values: _p.keywords,
@@ -88,6 +100,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
             ),
             const SizedBox(height: 16),
             TagEditor(
+              key: _entities,
               label: 'Entidades que sigues (todo lo que publiquen)',
               hint: 'Ej.: UGEL LA CONVENCION',
               values: _p.entities,
@@ -114,6 +127,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
           onChanged: (v) => setState(() => _p.jobsEnabled = v),
           children: [
             TagEditor(
+              key: _jobKeywords,
               label: 'Palabras del puesto',
               hint: 'Ej.: ingeniero civil, docente',
               values: _p.jobKeywords,
@@ -149,7 +163,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
         const SizedBox(height: 8),
         Text('Estos cambios también se aplican a tu informe por correo y Telegram.',
             textAlign: TextAlign.center, style: t.textTheme.bodySmall?.copyWith(color: t.colorScheme.onSurfaceVariant)),
-      ]),
+      ])),
     );
   }
 }

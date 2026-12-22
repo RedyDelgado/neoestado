@@ -15,7 +15,7 @@ class ExportProfiles extends Command
 
     public function handle(): int
     {
-        $blocks = Subscriber::active()->orderBy('name')->get()->map(function (Subscriber $subscriber): string {
+        $blocks = Subscriber::active()->orderBy('name')->get()->filter->followsSomething()->map(function (Subscriber $subscriber): string {
             $data = (new BotProfileResource($subscriber))->toArray(new Request);
             $name = $data['nombre'];
             unset($data['nombre']);

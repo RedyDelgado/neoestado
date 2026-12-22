@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
 
-/** Ingreso a la app móvil con el correo con el que el suscriptor está registrado en el panel. */
+/** Ingreso a la app móvil con el correo registrado, y registro de quien es nuevo (con su prueba gratis). */
 class AuthController extends Controller
 {
     private const NOT_REGISTERED = 'Ese correo no está registrado en NEOESTADO. Escríbenos para suscribirte.';
@@ -29,15 +29,33 @@ class AuthController extends Controller
         $email = Str::lower(trim($data['email']));
         $subscriber = Subscriber::findByEmail($email);
         if (! $subscriber) {
-            return response()->json(['message' => self::NOT_REGISTERED], 404);
+            return $this->notRegistered();
         }
 
+        return $this->sendCode($email, $subscriber);
+    }
+
+    /** Registro: le envía el código al correo; la cuenta se crea recién cuando lo escribe. Si ya tenía cuenta, entra a esa. */
+    public function requestRegistrationCode(Request $request): JsonResponse
+    {
+        $data = $request->validate(['email' => ['required', 'email:rfc', 'max:120'], 'name' => ['required', 'string', 'max:60']]);
+        $email = Str::lower(trim($data['email']));
+        $subscriber = Subscriber::findByEmail($email);
+        if (! $subscriber && ! $this->registrationOpen()) {
+            return $this->notRegistered();
+        }
+
+        return $this->sendCode($email, $subscriber, $data['name']);
+    }
+
+    private function sendCode(string $email, ?Subscriber $subscriber, ?string $name = null): JsonResponse
+    {
         $minutes = config('panel.app.code_minutes');
         $review = $this->reviewCode($email);
         $code = $review ?? str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         AppLoginCode::where('email', $email)->delete(); // solo vale el último código pedido
         AppLoginCode::create([
-            'subscriber_id' => $subscriber->id, 'email' => $email, 'code_hash' => Hash::make($code), 'expires_at' => now()->addMinutes($minutes),
+            'subscriber_id' => $subscriber?->id, 'email' => $email, 'name' => $name, 'code_hash' => Hash::make($code), 'expires_at' => now()->addMinutes($minutes),
         ]);
         if ($review !== null) {
             // cuenta de revisión de Google Play: el código es fijo y no se envía correo
@@ -73,8 +91,10 @@ class AuthController extends Controller
 
             return response()->json(['message' => 'El código no es correcto.'], 422);
         }
-        $subscriber = $login->subscriber;
-        $login->delete();
+        if (AppLoginCode::whereKey($login->id)->delete() === 0) { // el mismo código enviado dos veces a la vez: solo vale una
+            return response()->json(['message' => 'El código venció. Pide uno nuevo.'], 422);
+        }
+        $subscriber = $login->subscriber ?? Subscriber::findByEmail($login->email) ?? Subscriber::registerFromApp($login->email, $login->name);
 
         return $this->issueToken($subscriber, $data['device'] ?? null);
     }
@@ -82,7 +102,8 @@ class AuthController extends Controller
     /** Ingreso con Google: la app manda el ID token de Google Sign-In y aquí se comprueba con Google. */
     public function google(Request $request): JsonResponse
     {
-        $data = $request->validate(['id_token' => ['required', 'string', 'max:4096'], 'device' => ['nullable', 'string', 'max:60']]);
+        $data = $request->validate(['id_token' => ['required', 'string', 'max:4096'], 'device' => ['nullable', 'string', 'max:60'],
+            'register' => ['sometimes', 'boolean'], 'name' => ['nullable', 'string', 'max:120']]);
         if (! config('panel.app.google_client_ids')) {
             return response()->json(['message' => 'El ingreso con Google aún no está activado. Entra con el código por correo.'], 503);
         }
@@ -95,8 +116,11 @@ class AuthController extends Controller
             return response()->json(['message' => 'No se pudo comprobar tu cuenta de Google.'], 401);
         }
         $subscriber = Subscriber::findByEmail($email);
+        if (! $subscriber && $request->boolean('register') && $this->registrationOpen()) {
+            $subscriber = Subscriber::registerFromApp($email, $data['name'] ?? null);
+        }
         if (! $subscriber) {
-            return response()->json(['message' => self::NOT_REGISTERED], 404);
+            return $this->notRegistered();
         }
 
         return $this->issueToken($subscriber, $data['device'] ?? null);
@@ -118,6 +142,17 @@ class AuthController extends Controller
         $reviewCode = (string) config('panel.app.review.code');
 
         return $reviewEmail !== '' && preg_match('/^\d{6}$/', $reviewCode) && hash_equals($reviewEmail, $email) ? $reviewCode : null;
+    }
+
+    private function registrationOpen(): bool
+    {
+        return config('panel.trial_days') > 0;
+    }
+
+    /** can_register: la app nueva ofrece crear la cuenta; las versiones anteriores solo muestran el mensaje. */
+    private function notRegistered(): JsonResponse
+    {
+        return response()->json(['message' => self::NOT_REGISTERED, 'can_register' => $this->registrationOpen()], 404);
     }
 
     private function issueToken(Subscriber $subscriber, ?string $device): JsonResponse

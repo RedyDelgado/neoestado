@@ -79,6 +79,7 @@ class SubscriberApiTest extends TestCase
         $this->asAdmin();
 
         $this->postJson('/api/subscribers', ['name' => 'Vacío', 'emails' => ['v@example.com']])->assertJsonValidationErrors('keywords');
+        $this->postJson('/api/subscribers', ['name' => 'Vacío', 'emails' => ['v@example.com'], 'keywords' => [], 'regions' => '', 'entities' => []])->assertJsonValidationErrors('keywords');
         $this->postJson('/api/subscribers', ['name' => 'Solo UNIQ', 'emails' => ['v@example.com'], 'include_uniq' => true])->assertCreated();
         $this->postJson('/api/subscribers', ['name' => 'Solo empleo', 'emails' => ['w@example.com'], 'job_min_salary' => 3000])->assertCreated();
     }

@@ -42,13 +42,17 @@
             <li>Si el navegador avisa que el archivo puede ser dañino, toca <b>Descargar de todas formas</b>: la app viene de NEOESTADO, no de Play Store.</li>
             <li>Abre el archivo descargado. La primera vez Android pide <b>permitir instalar apps de esta fuente</b>: actívalo y vuelve atrás.</li>
             <li>Toca <b>Instalar</b> y luego <b>Abrir</b>.</li>
-            <li>Entra con el <b>mismo correo con el que te registraste</b>: te llega un código de 6 dígitos a ese correo.</li>
+            @if (config('panel.trial_days') > 0)
+                <li>¿Eres nuevo? Toca <b>Crear cuenta</b> y prueba <b>{{ config('panel.trial_days') }} días gratis</b>. Si ya eres suscriptor, entra con el <b>correo con el que te registraste</b>.</li>
+            @else
+                <li>Entra con el <b>mismo correo con el que te registraste</b>: te llega un código de 6 dígitos a ese correo.</li>
+            @endif
         </ol>
         <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             <b>¿Sale «No se instaló la app»?</b> Tu celular ya tiene otra copia de NEOESTADO (de Google Play o una versión anterior) firmada de otra forma, y Android no deja instalar encima.
             Ve a <b>Ajustes → Aplicaciones → NEOESTADO → Desinstalar</b>, y vuelve a abrir el archivo descargado. Tus palabras clave y regiones no se pierden: están guardadas en tu cuenta.
             Si aún falla, borra el archivo, descárgalo de nuevo y revisa que tengas espacio libre.
         </div>
-        <p class="mt-4 text-xs text-slate-500">Solo pueden entrar los suscriptores con el servicio vigente. Para iPhone la app aún no está disponible; sigue recibiendo tu informe por correo.</p>
+        <p class="mt-4 text-xs text-slate-500">Para iPhone la app aún no está disponible; sigue recibiendo tu informe por correo.</p>
     </div>
 @endsection

@@ -173,7 +173,7 @@ class ItemCard extends StatelessWidget {
     final s = t.colorScheme;
     final money = job
         ? (item.salary.isEmpty ? 'Sueldo no indicado' : item.salary)
-        : (item.amount != null && item.amount! > 0 ? 'S/ ${NumberFormat('#,##0', 'es').format(item.amount)}' : '');
+        : (item.amount != null && item.amount! > 0 ? 'S/ ${NumberFormat('#,##0', 'en_US').format(item.amount)}' : '');
     String fecha = '';
     if (item.closes != null) {
       fecha = item.open ? 'Cierra ${fechaHora(item.closes!)}' : 'Abre ${fechaCorta(item.opens ?? item.closes!)}';
@@ -209,12 +209,15 @@ class ItemCard extends StatelessWidget {
                 ]),
               ),
             const SizedBox(height: 10),
-            Row(children: [
-              if (money.isNotEmpty) Text(money, style: t.textTheme.labelLarge?.copyWith(color: Marca.v800, fontWeight: FontWeight.w700)),
-              const Spacer(),
-              if (fecha.isNotEmpty)
-                Text(fecha, style: t.textTheme.labelMedium?.copyWith(color: item.closingSoon ? s.error : s.onSurfaceVariant)),
-            ]),
+            // si no entran en una línea (sueldo largo o letra grande), la fecha baja a la siguiente
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: 12, runSpacing: 2, children: [
+                Text(money, style: t.textTheme.labelLarge?.copyWith(color: Marca.v800, fontWeight: FontWeight.w700)),
+                if (fecha.isNotEmpty)
+                  Text(fecha, style: t.textTheme.labelMedium?.copyWith(color: item.closingSoon ? s.error : s.onSurfaceVariant)),
+              ]),
+            ),
             _Actions(item: item, job: job, money: money, fecha: fecha),
             if (!job && (item.bases != null || item.code.isNotEmpty))
               Wrap(spacing: 8, children: [
@@ -261,7 +264,7 @@ class _Actions extends StatelessWidget {
       valueListenable: Favorites.items,
       builder: (context, _, _) {
         final saved = Favorites.has(item.id);
-        return Row(children: [
+        return Wrap(children: [
           TextButton.icon(
             onPressed: () async {
               await Favorites.toggle(item);
@@ -303,12 +306,18 @@ class TagEditor extends StatefulWidget {
   const TagEditor({super.key, required this.label, required this.hint, required this.values, required this.onChanged, this.validate, this.max});
 
   @override
-  State<TagEditor> createState() => _TagEditorState();
+  State<TagEditor> createState() => TagEditorState();
 }
 
-class _TagEditorState extends State<TagEditor> {
+class TagEditorState extends State<TagEditor> {
   final _c = TextEditingController();
   String? _error;
+
+  /// Agrega lo que quedó escrito sin tocar «+» (al guardar, para que no se pierda). false si no se pudo.
+  bool commit() {
+    if (_c.text.trim().isNotEmpty) _add();
+    return _error == null;
+  }
 
   void _add() {
     final parts = _c.text.split(RegExp(r'[,\n]')).map((e) => e.trim().replaceAll(RegExp(r'\s+'), ' ')).where((e) => e.isNotEmpty);

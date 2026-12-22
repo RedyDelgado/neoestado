@@ -121,6 +121,12 @@ class AppApiTest extends TestCase
         $this->putJson('/api/app/preferences', ['purchases' => ['enabled' => false], 'jobs' => ['enabled' => false]])
             ->assertUnprocessable()->assertJsonValidationErrors('purchases.enabled');
 
+        // la app manda las listas vacías: encender una parte sin decir qué buscar no vale
+        $this->putJson('/api/app/preferences', [
+            'purchases' => ['enabled' => true, 'uniq' => false, 'keywords' => [], 'regions' => [], 'entities' => []],
+            'jobs' => ['enabled' => true, 'keywords' => [], 'regions' => [], 'min_salary' => null],
+        ])->assertUnprocessable()->assertJsonValidationErrors(['purchases.keywords', 'jobs.keywords']);
+
         $this->putJson('/api/app/preferences', [
             'purchases' => ['enabled' => false],
             'jobs' => ['enabled' => true, 'keywords' => 'docente, ingeniero', 'regions' => ['cusco'], 'min_salary' => 2500],

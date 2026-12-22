@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../app_version.dart';
 import '../config.dart';
 import '../theme.dart';
 import '../widgets.dart';
@@ -59,6 +60,12 @@ class AboutScreen extends StatelessWidget {
             icon: const Icon(Icons.privacy_tip_outlined),
             label: const Text('Política de privacidad'),
           ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () => openUrl(context, Config.facebook),
+            icon: const Icon(Icons.facebook),
+            label: const Text('Síguenos en Facebook'),
+          ),
           if (Config.whatsapp.isNotEmpty) ...[
             const SizedBox(height: 8),
             FilledButton.icon(
@@ -67,6 +74,8 @@ class AboutScreen extends StatelessWidget {
               label: const Text('Escríbenos por WhatsApp'),
             ),
           ],
+          const SizedBox(height: 16),
+          const AppVersion(),
         ],
       ),
     );

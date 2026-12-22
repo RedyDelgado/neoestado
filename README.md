@@ -250,7 +250,7 @@ Entra a **`https://IP_DEL_VPS:8443`**:
 
 - `docker compose ps`: estado de los contenedores.
 - `docker compose logs -f panel`: registro del panel.
-- `docker compose up -d --build`: actualizar después de un `git pull`.
+- `bash actualizar.sh`: actualizar a lo último de GitHub (respalda la base y, si algo falla, vuelve a la versión anterior).
 - `docker compose down`: apagar sin borrar los datos. Para borrarlo todo, `docker compose down -v`.
 
 ## 8. Atajo para llegar exacto a la oferta

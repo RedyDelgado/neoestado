@@ -26,6 +26,7 @@ class AppAccountResource extends JsonResource
                 default => $this->billingStatus(), // none, expired, expiring, ok
             },
             'active' => $this->isDeliverable(),
+            'trial' => $this->isOnTrial(), // sus días son los de la prueba gratis
             'price' => config('panel.price'),
             'days_per_payment' => config('panel.days'),
             'currency' => config('panel.currency'),

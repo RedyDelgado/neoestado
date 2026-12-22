@@ -15,4 +15,10 @@ class Config {
 
   /// Contacto para renovar o suscribirse (WhatsApp, sin +). Vacío: no se muestra el botón.
   static const whatsapp = String.fromEnvironment('WHATSAPP');
+
+  /// Días de prueba gratis al crear la cuenta (los mismos de PANEL_TRIAL_DAYS en el panel).
+  static const trialDays = 7;
+
+  /// Página de Facebook de NEOESTADO.
+  static const facebook = 'https://www.facebook.com/neoestado';
 }

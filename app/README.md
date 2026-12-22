@@ -1,10 +1,11 @@
 # NEOESTADO · App móvil (Flutter, Android e iOS)
 
-El suscriptor entra con el **correo con el que está registrado en el panel** (le llega un código de 6 dígitos, o usa
-«Continuar con Google»), elige qué quiere recibir (**cotizaciones y licitaciones**, **ofertas de empleo** o ambas)
+Quien es nuevo **crea su cuenta en la app y la prueba 7 días gratis**; el suscriptor entra con el **correo con el que está
+registrado en el panel** (en ambos casos llega un código de 6 dígitos, o se usa «Continuar con Google»), elige qué quiere recibir (**cotizaciones y licitaciones**, **ofertas de empleo** o ambas)
 y ve cada mañana lo que encontró el bot. Las **cotizaciones de la UNIQ no se muestran nunca** en la app.
 
-- Solo entra quien está registrado. Si su pago no está vigente (o está en pausa) ve el aviso para renovar, no los resultados.
+- La prueba es una sola vez por correo (`PANEL_TRIAL_DAYS` en el panel). Cada quien puede eliminar su cuenta desde el menú.
+- Si su pago no está vigente (o está en pausa) ve el aviso para renovar, no los resultados.
 - Lo que cambia en la app se guarda en su ficha del panel: también cambia su correo y su Telegram.
 - Android revisa cada ~2 horas en segundo plano y avisa con una notificación cuando hay novedades. iOS actualiza al abrir la app.
 
@@ -60,6 +61,22 @@ storeFile=D:/dev/neoestado-release.jks
 
 Sin ese archivo el APK se firma con la clave de depuración (sirve para instalar y probar, no para Play Store).
 
+## Aviso de versión nueva
+
+Al abrir la app se pregunta a Google Play si hay una versión nueva (`lib/updater.dart`) y se descarga sin salir de la
+app. Solo funciona en Android **instalada desde Google Play**; con el APK de la web o sin internet no aparece nada.
+
+- **Normal:** franja al pie con «Actualizar» y «Más tarde» (no insiste con esa versión durante 3 días).
+- **Crítica:** además, un cuadro cada vez que se abre la app y una franja que no se quita. Nunca bloquea.
+
+Una versión es crítica si se publica con `inAppUpdatePriority` 4 o 5. Google solo deja fijarlo con la
+[Play Developer API](https://developer.android.com/guide/playcore/in-app-updates#check-priority) (`edits.tracks`) al
+publicar esa versión, y no se puede cambiar después. Lo que se publica a mano en Play Console sale como normal.
+
+**Probarlo:** Play Console → *Uso interno compartido de apps*. Instala la versión actual con su enlace, sube otra con
+un número de compilación mayor (`+N` en `pubspec.yaml`), abre su enlace **sin instalarla** y luego abre la app. La
+prioridad no se puede probar así.
+
 ## iOS (iPhone)
 
 El proyecto ya está preparado: identificador `pe.neoestado.app` (el mismo de Android), avisos push
@@ -79,7 +96,7 @@ El proyecto ya está preparado: identificador `pe.neoestado.app` (el mismo de An
 
 ## Panel (backend)
 
-La app usa `/api/app/*` del panel (`panel/routes/api.php`): `login/code`, `login/verify`, `login/google`, `me`,
+La app usa `/api/app/*` del panel (`panel/routes/api.php`): `login/code`, `login/verify`, `login/google`, `register/code`, `me`,
 `preferences`, `feed`, `regions`, `logout`. El bot publica lo encontrado con `POST /api/bot/feed`.
 El panel necesita correo SMTP (`MAIL_*`, lo pide `deploy/vps/preparar.sh`) para enviar los códigos.
 

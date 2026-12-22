@@ -85,11 +85,12 @@ class AppPreferencesRequest extends FormRequest
 
                 return;
             }
-            if ($purchases && ! $this->filled('purchases.keywords') && ! $this->filled('purchases.regions') && ! $this->filled('purchases.entities')
+            // la app manda listas vacías, y para Laravel filled([]) es verdadero: se mira el contenido
+            if ($purchases && ! $this->input('purchases.keywords') && ! $this->input('purchases.regions') && ! $this->input('purchases.entities')
                 && ! $this->boolean('purchases.uniq')) {
                 $validator->errors()->add('purchases.keywords', 'Para cotizaciones agrega al menos una palabra clave, región, entidad o la UNIQ.');
             }
-            if ($jobs && ! $this->filled('jobs.keywords') && ! $this->filled('jobs.regions') && ! $this->filled('jobs.min_salary')) {
+            if ($jobs && ! $this->input('jobs.keywords') && ! $this->input('jobs.regions') && ! $this->filled('jobs.min_salary')) {
                 $validator->errors()->add('jobs.keywords', 'Para empleos agrega al menos una palabra del puesto, una región o un sueldo mínimo.');
             }
         }];

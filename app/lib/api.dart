@@ -19,6 +19,9 @@ class ApiException implements Exception {
   bool get notActive => status == 402;
   bool get unauthorized => status == 401;
 
+  /// Ese correo no tiene cuenta y puede crearla.
+  bool get canRegister => status == 404 && body['can_register'] == true;
+
   @override
   String toString() => message;
 }
@@ -109,14 +112,22 @@ class Api {
   Future<String> requestCode(String email) async =>
       (await _send('POST', 'login/code', body: {'email': email}))['message'] ?? 'Te enviamos un código.';
 
+  /// Correo nuevo: le llega un código y la cuenta se crea al escribirlo ([verifyCode]).
+  Future<String> requestRegistrationCode(String email, String name) async =>
+      (await _send('POST', 'register/code', body: {'email': email, 'name': name}))['message'] ?? 'Te enviamos un código.';
+
   Future<Account> verifyCode(String email, String code) async {
     final data = await _send('POST', 'login/verify', body: {'email': email, 'code': code, 'device': _device()});
     await _saveToken(data['token']);
     return Account.fromJson(data['account']);
   }
 
-  Future<Account> loginWithGoogle(String idToken) async {
-    final data = await _send('POST', 'login/google', body: {'id_token': idToken, 'device': _device()});
+  Future<Account> loginWithGoogle(String idToken, {bool register = false, String? name}) async {
+    final data = await _send('POST', 'login/google', body: {
+      'id_token': idToken,
+      'device': _device(),
+      if (register) ...{'register': true, 'name': name},
+    });
     await _saveToken(data['token']);
     return Account.fromJson(data['account']);
   }
@@ -133,6 +144,9 @@ class Api {
   // ---------------------------------------------------------------- cuenta
 
   Future<Account> me() async => Account.fromJson((await _send('GET', 'me'))['data']);
+
+  /// Elimina la cuenta y sus datos en el servidor.
+  Future<void> deleteAccount() async => _send('DELETE', 'me');
 
   Future<Account> savePreferences(Preferences p) async =>
       Account.fromJson((await _send('PUT', 'preferences', body: p.toJson()))['data']);

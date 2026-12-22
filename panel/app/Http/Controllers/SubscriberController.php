@@ -38,7 +38,7 @@ class SubscriberController extends Controller
     {
         // "Duplicar": /subscribers/create?from=ID precarga los intereses de otro suscriptor.
         $template = $request->integer('from') ? Subscriber::find($request->integer('from')) : null;
-        $subscriber = $template ? $template->replicate(['last_sent_at', 'paused', 'state_key', 'paid_until', 'telegram_chat_id', 'telegram_link_code', 'last_reminder'])->fill(['name' => $template->name.' (copia)']) : new Subscriber(['full_report' => true]);
+        $subscriber = $template ? $template->replicate(['last_sent_at', 'paused', 'state_key', 'paid_until', 'trial_until', 'telegram_chat_id', 'telegram_link_code', 'last_reminder'])->fill(['name' => $template->name.' (copia)']) : new Subscriber(['full_report' => true]);
 
         return view('subscribers.form', ['subscriber' => $subscriber, 'regions' => Regions::forForm(), 'telegramLink' => null]);
     }

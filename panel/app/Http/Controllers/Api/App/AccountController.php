@@ -39,9 +39,12 @@ class AccountController extends Controller
     {
         $subscriber = $this->subscriber($request);
         if (! $subscriber->isDeliverable()) {
-            $message = $subscriber->paused
-                ? 'Tu servicio está en pausa. Escríbenos para reanudarlo.'
-                : 'Tu servicio no está vigente. Renueva tu suscripción para volver a recibir resultados.';
+            $message = match (true) {
+                $subscriber->paused => 'Tu servicio está en pausa. Escríbenos para reanudarlo.',
+                $subscriber->isOnTrial() => 'Tu prueba gratis terminó. Escríbenos a soporte@neoestado.com si quieres seguir recibiendo resultados.',
+                $subscriber->paid_until === null => 'Tu servicio aún no está activo. Escríbenos a soporte@neoestado.com para activarlo.',
+                default => 'Tu servicio no está vigente. Renueva tu suscripción para volver a recibir resultados.',
+            };
 
             return response()->json(['message' => $message, 'account' => new AppAccountResource($subscriber)], 402);
         }
@@ -80,6 +83,14 @@ class AccountController extends Controller
         $this->subscriber($request)->devices()->where('token', $data['token'])->delete();
 
         return response()->json(['ok' => true]);
+    }
+
+    /** Elimina su cuenta y sus datos desde la app (Google Play lo exige a las apps donde uno se puede registrar). */
+    public function destroy(Request $request): JsonResponse
+    {
+        $this->subscriber($request)->eraseAccount();
+
+        return response()->json(null, 204);
     }
 
     /** Departamentos y provincias del SEACE, para elegir regiones. */

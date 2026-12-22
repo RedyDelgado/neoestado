@@ -56,6 +56,9 @@ class Account {
   final int? daysLeft;
   final String status; // ok, expiring, expired, none, paused
   final bool active;
+
+  /// Sus días vigentes (o los últimos que tuvo) son los de la prueba gratis.
+  final bool trial;
   final num price;
   final int daysPerPayment;
   final String currency;
@@ -73,6 +76,7 @@ class Account {
         daysLeft = (j['days_left'] as num?)?.toInt(),
         status = j['status'] ?? 'none',
         active = j['active'] == true,
+        trial = j['trial'] == true,
         price = j['price'] ?? 0,
         daysPerPayment = (j['days_per_payment'] as num?)?.toInt() ?? 0,
         currency = j['currency'] ?? 'S/',

@@ -202,6 +202,9 @@ suscriptor**: correos, regiones, palabras clave, entidades, UNIQ, empleos y suel
 
 Cada suscriptor paga **S/ 5 por 15 días** (`PANEL_PRICE`, `PANEL_DAYS`, `PANEL_CURRENCY` en el `.env` del panel).
 
+**Prueba gratis:** quien se registra en la app recibe 7 días sin costo (`PANEL_TRIAL_DAYS`; con `0` se cierra el registro), una sola
+vez por correo. En el panel se ven con la etiqueta y el filtro «Prueba gratis»; al registrar su primer pago los días se suman.
+
 - **Cobro (panel Laravel):** en la lista, **Cobros** > *Registrar un pago* (Yape, Plin, transferencia, efectivo u otro, con
   N.º de operación). Los días se suman al final del período vigente; si ya venció, cuentan desde hoy. Queda el historial
   y la lista muestra "Vigente · N d", "Venció dd/mm" o "Sin pagos", más lo cobrado en el mes. También por API:

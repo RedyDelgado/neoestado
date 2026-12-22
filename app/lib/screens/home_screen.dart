@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
+import '../app_version.dart';
 import '../background.dart';
+import '../config.dart';
 import '../favorites.dart';
 import '../push.dart';
 import '../models.dart';
@@ -35,6 +37,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     Push.onNews = () => _load(quiet: true); // llegó un aviso: se recarga
     Favorites.load();
     _load();
+    // cuenta recién creada: lo primero es decir qué busca
+    final p = _account.preferences;
+    if (_account.active && !p.purchasesEnabled && !p.jobsEnabled) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openPreferences();
+      });
+    }
   }
 
   @override
@@ -55,6 +64,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final feed = await Api.instance.feed();
       final account = await Api.instance.me();
       await Notifier.markSeen(feed);
+      if (!mounted) return; // cerró sesión mientras cargaba
       setState(() {
         _feed = feed;
         _account = account;
@@ -66,6 +76,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         await widget.onLogout();
         return;
       }
+      if (!mounted) return;
       setState(() {
         _inactive = e.notActive;
         _error = e.message;
@@ -84,6 +95,37 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       setState(() => _account = updated);
       _load(quiet: true);
     }
+  }
+
+  Future<void> _deleteAccount() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('¿Eliminar tu cuenta?'),
+        content: const Text(
+          'Se borran tus datos y tus búsquedas, y dejas de recibir informes por la app, el correo y Telegram, aunque te '
+          'queden días de servicio. No se puede deshacer.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: Marca.rojo),
+            child: const Text('Eliminar mi cuenta'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await Api.instance.deleteAccount();
+      await Favorites.clear();
+    } on ApiException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      return;
+    }
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Tu cuenta fue eliminada.')));
+    await widget.onLogout();
   }
 
   @override
@@ -106,12 +148,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             PopupMenuButton<String>(
               onSelected: (v) async {
                 if (v == 'acerca') await AboutScreen.open(context);
+                if (v == 'facebook' && context.mounted) await openUrl(context, Config.facebook);
                 if (v == 'salir') await widget.onLogout();
+                if (v == 'eliminar') await _deleteAccount();
               },
               itemBuilder: (_) => [
                 PopupMenuItem(enabled: false, child: Text(_account.emails.isNotEmpty ? _account.emails.first : _account.name)),
                 const PopupMenuItem(value: 'acerca', child: Text('Acerca de NEOESTADO')),
+                const PopupMenuItem(value: 'facebook', child: Text('Síguenos en Facebook')),
                 const PopupMenuItem(value: 'salir', child: Text('Cerrar sesión')),
+                const PopupMenuItem(value: 'eliminar', child: Text('Eliminar mi cuenta')),
+                const PopupMenuItem(enabled: false, height: 28, child: AppVersion()),
               ],
             ),
           ],
@@ -172,6 +219,15 @@ class _StatusBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
     final (color, text) = switch (account.status) {
+      'ok' || 'expiring' when account.trial => (
+          account.status == 'ok' ? Marca.v800 : Marca.ambar,
+          switch (account.daysLeft) {
+            0 => 'Prueba gratis: hoy es tu último día',
+            1 => 'Prueba gratis: te queda 1 día',
+            _ => 'Prueba gratis: te quedan ${account.daysLeft} días (hasta el ${fechaCorta(account.paidUntil!)})',
+          }
+        ),
+      'expired' when account.trial => (s.error, 'Tu prueba gratis terminó el ${fechaLarga(account.paidUntil!)}'),
       'ok' => (Marca.v800, 'Servicio vigente hasta el ${fechaLarga(account.paidUntil!)}'),
       'expiring' => (
           Marca.ambar,
@@ -224,7 +280,7 @@ class _ItemList extends StatelessWidget {
             child: Row(children: [
               FilterChip(label: const Text('Solo lo nuevo'), selected: onlyNew, onSelected: onToggleNew),
               const Spacer(),
-              Text('${shown.length} ${job ? 'ofertas' : 'oportunidades'}', style: t.textTheme.bodySmall),
+              Text('${shown.length} ${job ? 'oferta' : 'oportunidad'}${shown.length == 1 ? '' : job ? 's' : 'es'}', style: t.textTheme.bodySmall),
             ]),
           ),
           if (pending)

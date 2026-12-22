@@ -16,6 +16,9 @@
 
         <h2 class="pt-2 font-semibold text-marca-950">La suscripción y los pagos</h2>
         <ul class="list-disc space-y-1 pl-5">
+            @if (config('panel.trial_days') > 0)
+                <li>Al crear tu cuenta en la app tienes {{ config('panel.trial_days') }} días de prueba gratis, una sola vez por persona. No pedimos ningún medio de pago y no se cobra nada al terminar: si no te suscribes, solo dejas de recibir resultados.</li>
+            @endif
             <li>La suscripción se contrata directamente con el administrador, por un plazo y un precio que se acuerdan antes de empezar.</li>
             <li>Los pagos se hacen en soles por Yape o Plin, fuera de la app. La app no vende ni cobra nada.</li>
             <li>Antes de que tu suscripción venza te avisamos. Si no renuevas, dejas de recibir informes y la app deja de mostrar resultados.</li>

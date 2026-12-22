@@ -12,10 +12,10 @@
 
         <h2 class="pt-2 font-semibold text-marca-950">Qué datos guardamos</h2>
         <ul class="list-disc space-y-1 pl-5">
-            <li><b>Tus datos de suscriptor:</b> nombre, correo, y opcionalmente tu usuario de Telegram, que el administrador registra cuando te suscribes.</li>
+            <li><b>Tus datos de suscriptor:</b> nombre, correo, y opcionalmente tu usuario de Telegram, que registras tú al crear tu cuenta en la app o el administrador cuando te suscribes.</li>
             <li><b>Lo que buscas:</b> palabras clave, regiones, entidades y preferencias de empleo.</li>
             <li><b>Datos de la app:</b> cuándo entraste por última vez, el nombre del modelo de tu celular y un identificador para enviarte avisos (Firebase Cloud Messaging).</li>
-            <li><b>Si entras con Google:</b> solo recibimos tu correo y que Google lo verificó. No vemos tu contraseña, tus contactos ni tus correos.</li>
+            <li><b>Si entras con Google:</b> solo recibimos tu correo, que Google lo verificó y, al crear tu cuenta, tu nombre. No vemos tu contraseña, tus contactos ni tus correos.</li>
         </ul>
 
         <h2 class="pt-2 font-semibold text-marca-950">Para qué los usamos</h2>
@@ -28,10 +28,10 @@
         <p>Puedes pedir en cualquier momento ver, corregir o borrar tus datos, o darte de baja, escribiendo a soporte@neoestado.com. Al borrar tu suscripción eliminamos tus datos y los celulares registrados. Protegemos tus datos conforme a la Ley N.° 29733, Ley de Protección de Datos Personales del Perú.</p>
 
         <h2 id="eliminar-datos" class="pt-2 font-semibold text-marca-950">Cómo eliminar tu cuenta y tus datos</h2>
-        <p>Las cuentas de NEOESTADO las crea el administrador cuando te suscribes; la app no crea cuentas. Para eliminar la tuya,
-            escribe desde tu correo registrado a soporte@neoestado.com con el asunto <b>«Eliminar mis datos»</b>.
-            En un plazo máximo de 7 días borramos tu suscripción, tus búsquedas, los celulares registrados para avisos y los accesos a la app.
-            Solo se conservan los pagos que la ley obliga a guardar. Cerrar sesión en la app deja de enviarte avisos a ese celular al instante.</p>
+        <p><b>Desde la app:</b> abre el menú (⋮) → <b>«Eliminar mi cuenta»</b> y confirma. Se borra al instante.</p>
+        <p><b>Sin la app:</b> escribe desde tu correo registrado a soporte@neoestado.com con el asunto <b>«Eliminar mis datos»</b>; lo hacemos en un plazo máximo de 7 días.</p>
+        <p>Borramos tu nombre, tus correos, tus búsquedas, los celulares registrados para avisos y los accesos a la app.
+            Solo se conservan, sin tu nombre ni tu correo, los pagos que la ley obliga a guardar, y una huella cifrada de tu correo que sirve únicamente para no repetir la prueba gratis. Cerrar sesión en la app deja de enviarte avisos a ese celular al instante.</p>
 
         <h2 class="pt-2 font-semibold text-marca-950">La información publicada</h2>
         <p>Las contrataciones y ofertas de empleo provienen de portales públicos del Estado. NEOESTADO no es una entidad del Estado: revisa siempre las bases y plazos en el portal oficial.</p>

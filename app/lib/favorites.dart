@@ -27,6 +27,14 @@ class Favorites {
     items.value = map;
   }
 
+  /// Al eliminar la cuenta: no queda nada guardado ni por recordar en el celular.
+  static Future<void> clear() async {
+    items.value = {};
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_key);
+    await prefs.remove(_remindedKey);
+  }
+
   static bool has(String id) => items.value.containsKey(id);
 
   static Future<void> toggle(FeedItem item) async {

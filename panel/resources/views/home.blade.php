@@ -58,6 +58,9 @@
                     <a href="#pasos" class="btn btn-primary h-11 px-5 text-base">Quiero suscribirme</a>
                     <span class="text-sm text-slate-600"><b class="text-2xl font-bold text-marca-800">{{ $precio }}</b> cada {{ $days }} días</span>
                 </div>
+                @if (config('panel.trial_days') > 0)
+                    <p class="mt-3 text-sm text-slate-600">¿Quieres probar antes? <a href="{{ route('app.download') }}" class="font-semibold text-marca-700 hover:underline">Crea tu cuenta en la app y úsala {{ config('panel.trial_days') }} días gratis</a>.</p>
+                @endif
                 <div class="mt-5 flex flex-wrap gap-2 text-xs font-medium">
                     <span class="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-slate-700 ring-1 ring-slate-200"><x-icon name="mail" class="h-3.5 w-3.5 text-marca-700" /> Correo</span>
                     <span class="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-slate-700 ring-1 ring-slate-200"><x-icon name="send" class="h-3.5 w-3.5 text-sky-600" /> Telegram</span>

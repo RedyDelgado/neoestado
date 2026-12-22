@@ -28,9 +28,10 @@ class BillingReminders extends Command
             if ($stage === null || $s->last_reminder === $mark) {
                 return;
             }
+            $service = $s->isOnTrial() ? 'Tu prueba gratis' : 'Tu servicio';
             $text = $stage === 'before'
-                ? "Tu servicio de NEOESTADO vence en {$left} días (".$s->paid_until->format('d/m/Y')."). Para renovar: {$price}."
-                : 'Tu servicio de NEOESTADO venció ayer y dejaste de recibir el resumen. '."Para reactivarlo: {$price}.";
+                ? "{$service} de NEOESTADO vence en {$left} días (".$s->paid_until->format('d/m/Y').'). Para '.($s->isOnTrial() ? 'continuar' : 'renovar').": {$price}."
+                : $service.' de NEOESTADO venció ayer y dejaste de recibir el resumen. '."Para reactivarlo: {$price}.";
             if ($telegram->send($s->telegram_chat_id, $text)) {
                 $s->update(['last_reminder' => $mark]);
                 $sent++;

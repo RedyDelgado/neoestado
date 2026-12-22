@@ -20,7 +20,7 @@ class Subscriber extends Model implements AuthenticatableContract
     protected $fillable = [
         'name', 'state_key', 'note', 'emails', 'keywords', 'entities', 'regions', 'include_uniq', 'wants_purchases', 'wants_jobs',
         'job_keywords', 'job_regions', 'job_min_salary', 'full_report', 'paused', 'last_sent_at',
-        'paid_until', 'send_now', 'telegram_chat_id', 'telegram_link_code', 'last_reminder', 'unlimited', 'app_seen_at',
+        'paid_until', 'send_now', 'telegram_chat_id', 'telegram_link_code', 'last_reminder', 'unlimited', 'app_seen_at', 'trial_until',
     ];
 
     /** @var array<string, mixed> por defecto recibe compras y empleos (lo que haya elegido) */
@@ -52,6 +52,7 @@ class Subscriber extends Model implements AuthenticatableContract
             'job_min_salary' => 'integer',
             'last_sent_at' => 'datetime',
             'paid_until' => 'date',
+            'trial_until' => 'date',
             'send_now' => 'boolean',
             'unlimited' => 'boolean',
             'app_seen_at' => 'datetime',
@@ -101,6 +102,79 @@ class Subscriber extends Model implements AuthenticatableContract
             ->first();
     }
 
+    /**
+     * Alta desde la app: empieza su prueba gratis (el día del registro no se descuenta). Si ese correo ya la usó, la
+     * cuenta se crea sin días. Nace sin nada elegido: lo primero que hace en la app es decir qué busca.
+     */
+    public static function registerFromApp(string $email, ?string $name): self
+    {
+        return DB::transaction(function () use ($email, $name): self {
+            $email = Str::lower(trim($email));
+            $until = AppTrial::claim($email) ? today()->addDays(config('panel.trial_days')) : null;
+
+            return self::create([
+                'name' => self::availableName($name ?: Str::before($email, '@')),
+                'state_key' => 'app-'.Str::lower(Str::random(12)), // no hereda el historial de quien tuvo ese nombre
+                'emails' => [$email],
+                'full_report' => true,
+                'wants_purchases' => false,
+                'wants_jobs' => false,
+                'paid_until' => $until,
+                'trial_until' => $until,
+            ]);
+        });
+    }
+
+    /** El nombre es único e identifica al suscriptor ante el bot: sin corchetes y con un número si ya existe. */
+    private static function availableName(string $name): string
+    {
+        $base = Str::limit(Str::squish(preg_replace('/[\[\]\p{C}]+/u', ' ', $name)), 50, '') ?: 'Suscriptor';
+        for ($candidate = $base, $i = 2; self::where('name', $candidate)->exists(); $i++) {
+            $candidate = "{$base} ({$i})";
+        }
+
+        return $candidate;
+    }
+
+    /** Sus días vigentes (o los últimos que tuvo) son los de la prueba gratis: todavía no pagó. */
+    public function isOnTrial(): bool
+    {
+        return $this->trial_until !== null && $this->paid_until !== null && $this->paid_until->lte($this->trial_until);
+    }
+
+    /** Eligió algo que buscar en lo que tiene encendido. Sin nada, el bot no puede armarle un informe. */
+    public function followsSomething(): bool
+    {
+        return ($this->wants_purchases && ($this->include_uniq || $this->keywords || $this->entities || $this->regions))
+            || ($this->wants_jobs && $this->hasJobs());
+    }
+
+    /**
+     * El suscriptor elimina su cuenta desde la app. Se borran sus datos, búsquedas, celulares y accesos; si pagó
+     * alguna vez, la fila queda anónima solo para conservar los pagos.
+     */
+    public function eraseAccount(): void
+    {
+        DB::transaction(function (): void {
+            $this->tokens()->delete();
+            Delivery::where('subscriber_id', $this->id)->update(['subscriber_name' => 'Cuenta eliminada', 'detail' => null]);
+            if (! $this->payments()->exists()) {
+                $this->delete();
+
+                return;
+            }
+            $this->devices()->delete();
+            $this->appFeed()->delete();
+            AppLoginCode::where('subscriber_id', $this->id)->delete();
+            $this->forceFill([
+                'name' => "Cuenta eliminada {$this->id}", 'state_key' => "eliminada-{$this->id}", 'note' => null, 'emails' => [],
+                'keywords' => [], 'entities' => [], 'regions' => [], 'include_uniq' => false,
+                'job_keywords' => [], 'job_regions' => [], 'job_min_salary' => null,
+                'telegram_chat_id' => null, 'telegram_link_code' => null, 'paused' => true, 'send_now' => false, 'app_seen_at' => null,
+            ])->save();
+        });
+    }
+
     /** Hoy recibe: no está en pausa y su pago sigue vigente. */
     public function isDeliverable(): bool
     {
@@ -118,13 +192,14 @@ class Subscriber extends Model implements AuthenticatableContract
         return $query->where('paused', false)->whereDate('paid_until', '>=', today());
     }
 
-    /** Filtro de la tabla por estado de cobro: vigentes, por-vencer, vencidos, sin-pago o pausados. */
+    /** Filtro de la tabla por estado de cobro: vigentes, por-vencer, vencidos, prueba, sin-pago o pausados. */
     public function scopeBilling(Builder $query, ?string $status): Builder
     {
         return match ($status) {
             'vigentes' => $query->deliverable(),
             'por-vencer' => $query->active()->whereDate('paid_until', '>=', today())->whereDate('paid_until', '<=', today()->addDays(config('panel.expiring_days'))),
             'vencidos' => $query->whereDate('paid_until', '<', today()),
+            'prueba' => $query->deliverable()->whereNotNull('trial_until')->whereColumn('paid_until', '<=', 'trial_until'),
             'sin-pago' => $query->whereNull('paid_until'),
             'pausados' => $query->where('paused', true),
             default => $query,

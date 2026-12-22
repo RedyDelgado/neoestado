@@ -47,8 +47,8 @@ Qué recibes
 • Un resumen diario en la app y una notificación cuando hay novedades.
 
 Cómo funciona
-1. Te suscribes al servicio y eliges tus palabras clave, regiones y tipos de oferta.
-2. Inicias sesión con tu correo (te llega un código) o con tu cuenta de Google.
+1. Creas tu cuenta con tu correo (te llega un código) o con Google y la pruebas 7 días gratis.
+2. Eliges tus palabras clave, regiones y tipos de oferta.
 3. Cada mañana revisas en un solo lugar lo que salió para ti y abres la publicación original para postular o cotizar.
 
 Pensado para proveedores, pequeñas empresas, profesionales y personas que buscan trabajo en el sector público.

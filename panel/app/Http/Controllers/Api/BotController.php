@@ -26,7 +26,8 @@ class BotController extends Controller
             $query->where('send_now', true);
         }
 
-        return BotProfileResource::collection($query->get());
+        // quien se acaba de registrar en la app y aún no elige qué buscar no sale: el bot rechaza un perfil vacío
+        return BotProfileResource::collection($query->get()->filter->followsSomething()->values());
     }
 
     /** El bot avisa que ya envió el informe de ese suscriptor (se ve en el panel como "último envío"). */

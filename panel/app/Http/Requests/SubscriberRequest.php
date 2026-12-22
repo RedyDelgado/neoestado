@@ -80,8 +80,9 @@ abstract class SubscriberRequest extends FormRequest
     public function after(): array
     {
         return [function (Validator $validator) {
-            $follows = $this->boolean('include_uniq') || $this->filled('keywords') || $this->filled('entities') || $this->filled('regions')
-                || $this->filled('job_keywords') || $this->filled('job_regions') || $this->filled('job_min_salary');
+            // input y no filled: filled([]) es verdadero y las listas vacías pasaban
+            $follows = $this->boolean('include_uniq') || $this->input('keywords') || $this->input('entities') || $this->input('regions')
+                || $this->input('job_keywords') || $this->input('job_regions') || $this->filled('job_min_salary');
             if (! $follows) {
                 $validator->errors()->add('keywords', 'Elige algo que seguir: palabras clave, entidades, regiones, empleos o la UNIQ.');
             }

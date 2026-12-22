@@ -5,13 +5,14 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
+import '../app_version.dart';
 import '../config.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'about_screen.dart';
 
-/// Entra con el correo con el que está registrado: le llega un código, o usa su cuenta de Google.
+/// Entra con su correo (le llega un código) o con Google; quien es nuevo crea su cuenta igual y la prueba gratis.
 class LoginScreen extends StatefulWidget {
   final void Function(Account) onLoggedIn;
   const LoginScreen({super.key, required this.onLoggedIn});
@@ -23,6 +24,8 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _code = TextEditingController();
+  final _name = TextEditingController();
+  bool _registering = false;
   bool _codeSent = false;
   bool _busy = false;
   String? _error;
@@ -32,6 +35,7 @@ class _LoginScreenState extends State<LoginScreen> {
   void dispose() {
     _email.dispose();
     _code.dispose();
+    _name.dispose();
     super.dispose();
   }
 
@@ -43,7 +47,14 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       await action();
     } on ApiException catch (e) {
-      setState(() => _error = e.message);
+      setState(() {
+        if (e.canRegister) {
+          _registering = true;
+          _error = 'Ese correo aún no tiene cuenta. Créala aquí y prueba ${Config.trialDays} días gratis.';
+        } else {
+          _error = e.message;
+        }
+      });
     } on GoogleSignInException catch (e) {
       if (e.code != GoogleSignInExceptionCode.canceled) {
         setState(() => _error = 'No se pudo entrar con Google. Usa el código por correo.');
@@ -60,7 +71,11 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
       throw ApiException('Escribe un correo válido.', 0);
     }
-    final msg = await Api.instance.requestCode(email);
+    final name = _name.text.trim();
+    if (_registering && name.isEmpty) throw ApiException('Escribe tu nombre.', 0);
+    final msg = _registering
+        ? await Api.instance.requestRegistrationCode(email, name)
+        : await Api.instance.requestCode(email);
     setState(() {
       _codeSent = true;
       _info = msg;
@@ -83,7 +98,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final idToken = account.authentication.idToken;
     if (idToken == null) throw ApiException('Google no entregó tus datos. Usa el código por correo.', 0);
     try {
-      widget.onLoggedIn(await Api.instance.loginWithGoogle(idToken));
+      widget.onLoggedIn(await Api.instance.loginWithGoogle(idToken, register: _registering, name: account.displayName));
     } finally {
       await signIn.signOut(); // la sesión de la app es el token de NEOESTADO
     }
@@ -114,9 +129,30 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       const SizedBox(height: 24),
                       Text(
-                        'Entra con el correo con el que te registraste',
+                        _registering ? 'Crea tu cuenta y pruébala ${Config.trialDays} días gratis' : 'Entra con el correo con el que te registraste',
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Marca.v950, fontWeight: FontWeight.w600),
                       ),
+                      if (_registering) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          'Sin costo y sin pedirte ningún medio de pago.',
+                          style: TextStyle(color: scheme.onSurfaceVariant),
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _name,
+                          enabled: !_codeSent && !_busy,
+                          textCapitalization: TextCapitalization.words,
+                          textInputAction: TextInputAction.next,
+                          autofillHints: const [AutofillHints.name],
+                          maxLength: 50,
+                          decoration: const InputDecoration(
+                            labelText: 'Tu nombre',
+                            prefixIcon: Icon(Icons.person_outline),
+                            counterText: '',
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 12),
                       TextField(
                         controller: _email,
@@ -150,7 +186,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
                         child: _busy
                             ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2))
-                            : Text(_codeSent ? 'Entrar' : 'Recibir código'),
+                            : Text(_codeSent ? (_registering ? 'Crear mi cuenta' : 'Entrar') : 'Recibir código'),
                       ),
                       if (_codeSent)
                         TextButton(
@@ -183,12 +219,37 @@ class _LoginScreenState extends State<LoginScreen> {
                           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
                         ),
                       ],
-                      const SizedBox(height: 28),
-                      Text(
-                        'Solo pueden entrar los suscriptores registrados. Si aún no lo estás, escríbenos para activar tu servicio.',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-                      ),
+                      if (_registering) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          'Al crear tu cuenta aceptas los términos del servicio y la política de privacidad.',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                        ),
+                        TextButton(
+                          onPressed: () => openUrl(context, '${Config.apiUrl}/terminos'),
+                          child: const Text('Términos del servicio'),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      if (!_codeSent)
+                        FilledButton.tonal(
+                          onPressed: _busy
+                              ? null
+                              : () => setState(() {
+                                  _registering = !_registering;
+                                  _error = null;
+                                }),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(50),
+                            backgroundColor: Marca.v100,
+                            foregroundColor: Marca.v800,
+                          ),
+                          child: Text(
+                            _registering ? 'Ya tengo cuenta' : 'Crear cuenta · ${Config.trialDays} días gratis',
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
                       const SizedBox(height: 4),
                       TextButton.icon(
                         onPressed: () => AboutScreen.open(context),
@@ -209,6 +270,12 @@ class _LoginScreenState extends State<LoginScreen> {
                         onPressed: () => openUrl(context, '${Config.apiUrl}/privacidad'),
                         child: const Text('Política de privacidad'),
                       ),
+                      TextButton.icon(
+                        onPressed: () => openUrl(context, Config.facebook),
+                        icon: const Icon(Icons.facebook, size: 18),
+                        label: const Text('Síguenos en Facebook'),
+                      ),
+                      const AppVersion(),
                     ],
                   ),
                 ),

@@ -6,7 +6,7 @@
 @php
     $k = $stats['kpis'];
     $money = config('panel.currency');
-    $filters = ['' => 'Todos', 'vigentes' => 'Vigentes', 'por-vencer' => 'Por vencer', 'vencidos' => 'Vencidos', 'sin-pago' => 'Sin pago', 'pausados' => 'En pausa'];
+    $filters = ['' => 'Todos', 'vigentes' => 'Vigentes', 'por-vencer' => 'Por vencer', 'vencidos' => 'Vencidos', 'prueba' => 'Prueba gratis', 'sin-pago' => 'Sin pago', 'pausados' => 'En pausa'];
     $avatarColors = ['bg-marca-100 text-marca-800', 'bg-sky-100 text-sky-800', 'bg-emerald-100 text-emerald-800', 'bg-amber-100 text-amber-800', 'bg-rose-100 text-rose-800', 'bg-indigo-100 text-indigo-800'];
 @endphp
 
@@ -82,6 +82,7 @@
                                     @elseif ($billing === 'expired') <x-badge tone="red">Venció {{ $s->paid_until->format('d/m') }}</x-badge>
                                     @else <x-badge :tone="$billing === 'ok' ? 'green' : 'amber'">{{ $left === 0 ? 'Último día' : "Quedan $left d" }}</x-badge>
                                     @endif
+                                    @if ($s->isOnTrial()) <x-badge tone="violet">Prueba gratis</x-badge> @endif
                                     @if ($s->paid_until)<div class="tabular mt-1 text-xs text-slate-500">hasta {{ $s->paid_until->format('d/m/Y') }}</div>@endif
                                 </td>
                                 <td>
