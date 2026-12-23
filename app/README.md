@@ -2,7 +2,7 @@
 
 Quien es nuevo **crea su cuenta en la app y la prueba 7 días gratis**; el suscriptor entra con el **correo con el que está
 registrado en el panel** (en ambos casos llega un código de 6 dígitos, o se usa «Continuar con Google»), elige qué quiere recibir (**cotizaciones y licitaciones**, **ofertas de empleo** o ambas)
-y ve cada mañana lo que encontró el bot. Las **cotizaciones de la UNIQ no se muestran nunca** en la app.
+y ve cada mañana lo que encontró el bot. Las **cotizaciones de la UNIQ** solo las ve quien las activa.
 
 - La prueba es una sola vez por correo (`PANEL_TRIAL_DAYS` en el panel). Cada quien puede eliminar su cuenta desde el menú.
 - Si su pago no está vigente (o está en pausa) ve el aviso para renovar, no los resultados.

@@ -38,6 +38,13 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('las fuentes oficiales están todas a la vista (Google Play)', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: SingleChildScrollView(child: FuentesOficiales()))));
+    for (final portal in ['prod4.seace.gob.pe', 'prod6.seace.gob.pe', 'cotizaciones.uniq.edu.pe', 'mtpe-candidatos.empleosperu.gob.pe', 'app.servir.gob.pe']) {
+      expect(find.textContaining(portal, findRichText: true), findsOneWidget, reason: portal);
+    }
+  });
+
   test('al eliminar la cuenta no queda nada guardado en el celular', () async {
     SharedPreferences.setMockInitialValues({});
     await Favorites.toggle(FeedItem.fromJson({'id': 'm-1', 'titulo': 'Cemento'}));

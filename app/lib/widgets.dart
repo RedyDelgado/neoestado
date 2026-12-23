@@ -49,15 +49,17 @@ Future<void> openUrl(BuildContext context, String? url) async {
 
 /// Fuentes oficiales de lo que muestra la app. Google Play exige enlaces visibles y funcionales a cada fuente
 /// del Estado y el aviso de que NEOESTADO no es una entidad pública (política de afirmaciones engañosas).
+/// Deben estar TODAS: si el bot suma un portal, agrégalo aquí, en la web (app/download) y en la ficha de Play Store.
 const fuentesOficiales = <(String, String)>[
   ('SEACE · Oportunidades de negocio (OECE)', 'https://prod4.seace.gob.pe/openegocio/'),
   ('SEACE · Contrataciones menores (OECE)', 'https://prod6.seace.gob.pe/buscador-publico/contrataciones'),
-  ('Empleos Perú (MTPE)', 'https://www.empleosperu.gob.pe/'),
+  ('Cotizaciones en línea de la UNIQ (universidad pública)', 'https://cotizaciones.uniq.edu.pe/cotizaciones/ver_cotizaciones'),
+  ('Empleos Perú (MTPE)', 'https://mtpe-candidatos.empleosperu.gob.pe/search-jobs'),
   ('Talento Perú (SERVIR)', 'https://app.servir.gob.pe/DifusionOfertasExterno/faces/consultas/ofertas_laborales.xhtml'),
 ];
 
 const avisoNoEsEstado = 'NEOESTADO es una app privada e independiente: no es una entidad del Estado, no representa a '
-    'ningún organismo público ni está autorizada por el OECE, el MTPE o SERVIR. La información proviene de sus '
+    'ningún organismo público ni está autorizada por el OECE, el MTPE, SERVIR o la UNIQ. La información proviene de sus '
     'portales oficiales; confirma siempre bases y plazos en la publicación original.';
 
 /// Lista de enlaces a las fuentes oficiales, cada uno abre el portal del Estado.

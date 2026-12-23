@@ -308,8 +308,29 @@ class _ItemList extends StatelessWidget {
               ),
             for (final i in g.value) ItemCard(item: i, job: job),
           ],
+          const _Sources(),
         ],
       ),
+    );
+  }
+}
+
+/// Al pie de los resultados: no somos el Estado y de qué portales sale todo (exigido por Google Play).
+class _Sources extends StatelessWidget {
+  const _Sources();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Fuentes oficiales', style: t.labelLarge),
+        const SizedBox(height: 4),
+        Text(avisoNoEsEstado, style: t.bodySmall?.copyWith(color: Marca.suave)),
+        const SizedBox(height: 4),
+        const FuentesOficiales(),
+      ]),
     );
   }
 }

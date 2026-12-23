@@ -25,8 +25,8 @@ class AboutScreen extends StatelessWidget {
             icono: Icons.travel_explore,
             titulo: '¿Qué es?',
             texto: 'NEOESTADO revisa cada mañana los portales públicos del Estado peruano: las contrataciones del '
-                'SEACE (contrataciones menores y procedimientos de selección) y las ofertas de empleo del MTPE y de '
-                'SERVIR. De todo lo publicado te muestra solo lo que coincide con tus palabras clave, regiones y '
+                'SEACE (contrataciones menores y procedimientos de selección), las cotizaciones en línea de la UNIQ y '
+                'las ofertas de empleo del MTPE y de SERVIR. De todo lo publicado te muestra solo lo que coincide con tus palabras clave, regiones y '
                 'entidades, y te avisa de lo nuevo y de lo que está por cerrar.',
           ),
           const _Bloque(
@@ -47,12 +47,12 @@ class AboutScreen extends StatelessWidget {
           const _Bloque(
             icono: Icons.verified_outlined,
             titulo: 'No somos el Estado',
-            texto: '$avisoNoEsEstado El botón «Bases» o «Ver» de cada aviso te lleva a la publicación original.',
+            texto: '$avisoNoEsEstado Cada aviso indica su fuente; tócalo para abrirlo en su portal oficial.',
           ),
           const _Bloque(
             icono: Icons.public,
             titulo: 'Fuentes oficiales',
-            texto: 'Toca un enlace para abrir el portal oficial:',
+            texto: 'Toda la información de la app sale de estos portales, y de ningún otro. Toca uno para abrirlo:',
             extra: FuentesOficiales(),
           ),
           OutlinedButton.icon(
