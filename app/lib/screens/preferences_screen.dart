@@ -3,10 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
 import '../models.dart';
+import '../theme.dart';
 import '../widgets.dart';
 
-/// Qué quiere recibir: cotizaciones del Estado (SEACE, y si quiere las de la UNIQ), ofertas de empleo o ambas,
-/// dentro de los límites de cada lista (el administrador puede quitárselos).
+/// Qué quiere recibir: cotizaciones del Estado (SEACE), ofertas de empleo o ambas, dentro de los
+/// límites de cada lista (el administrador puede quitárselos). La UNIQ la activa solo el administrador desde el panel.
 class PreferencesScreen extends StatefulWidget {
   final Account account;
   const PreferencesScreen({super.key, required this.account});
@@ -27,7 +28,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
   static String? _noUniq(String v) {
     final u = v.toUpperCase();
     return RegExp(r'\bUNIQ\b').hasMatch(u) || u.contains('INTERCULTURAL DE QUILLABAMBA')
-        ? 'Para la UNIQ activa «Cotizaciones de la UNIQ» más abajo.'
+        ? 'Esa entidad no se puede agregar desde la app.'
         : null;
   }
 
@@ -108,14 +109,13 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
               validate: _noUniq,
               onChanged: (v) => setState(() => _p.entities = v),
             ),
-            const SizedBox(height: 8),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Cotizaciones de la UNIQ'),
-              subtitle: const Text('Las cotizaciones en línea de la Universidad Nacional Intercultural de Quillabamba'),
-              value: _p.uniq,
-              onChanged: (v) => setState(() => _p.uniq = v),
-            ),
+            if (_p.uniq)
+              const ListTile(
+                contentPadding: EdgeInsets.only(top: 8),
+                leading: Icon(Icons.check_circle_outline, color: Marca.v700),
+                title: Text('Cotizaciones de la UNIQ'),
+                subtitle: Text('Incluidas en tu cuenta'),
+              ),
           ],
         ),
         const SizedBox(height: 12),

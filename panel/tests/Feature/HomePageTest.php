@@ -22,6 +22,13 @@ class HomePageTest extends TestCase
             ->assertSee('S/ 5 cada 15 días', false);
     }
 
+    public function test_public_pages_never_name_the_uniq(): void
+    {
+        foreach (['/', '/como-funciona', '/app', '/privacidad', '/terminos'] as $page) {
+            $this->assertDoesNotMatchRegularExpression('/\buniq\b|quillabamba/i', $this->get($page)->assertOk()->getContent(), $page);
+        }
+    }
+
     public function test_without_a_payment_number_the_page_still_works_without_whatsapp(): void
     {
         config(['panel.contact.phone' => null]);

@@ -10,6 +10,7 @@ import '../models.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'about_screen.dart';
+import 'guide_screen.dart';
 import 'preferences_screen.dart';
 
 /// Lo último que el bot encontró, separado en Cotizaciones y Empleos según lo que eligió.
@@ -37,12 +38,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     Push.onNews = () => _load(quiet: true); // llegó un aviso: se recarga
     Favorites.load();
     _load();
-    // cuenta recién creada: lo primero es decir qué busca
+    // cuenta recién creada: primero la guía (una sola vez) y luego decir qué busca
     final p = _account.preferences;
     if (_account.active && !p.purchasesEnabled && !p.jobsEnabled) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _openPreferences();
+        if (mounted) _welcome();
       });
+    } else {
+      Notifier.enable();
     }
   }
 
@@ -87,6 +90,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Future<void> _welcome() async {
+    final id = _account.emails.isNotEmpty ? _account.emails.first : _account.name;
+    final first = await GuideScreen.firstTime(id);
+    if (!mounted) return;
+    if (first) await GuideScreen.open(context, finish: 'Elegir qué recibir');
+    if (mounted) await _openPreferences();
+    // recién aquí pide el permiso de avisos: ya sabe para qué sirven y no le tapa la guía
+    if (mounted) Notifier.enable();
   }
 
   Future<void> _openPreferences() async {
@@ -147,13 +160,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             IconButton(tooltip: 'Qué quiero recibir', onPressed: _openPreferences, icon: const Icon(Icons.tune)),
             PopupMenuButton<String>(
               onSelected: (v) async {
-                if (v == 'acerca') await AboutScreen.open(context);
+                if (v == 'guia') await GuideScreen.open(context);
+                if (v == 'acerca' && context.mounted) await AboutScreen.open(context, uniq: _account.preferences.uniq);
                 if (v == 'facebook' && context.mounted) await openUrl(context, Config.facebook);
                 if (v == 'salir') await widget.onLogout();
                 if (v == 'eliminar') await _deleteAccount();
               },
               itemBuilder: (_) => [
                 PopupMenuItem(enabled: false, child: Text(_account.emails.isNotEmpty ? _account.emails.first : _account.name)),
+                const PopupMenuItem(value: 'guia', child: Text('Cómo usar')),
                 const PopupMenuItem(value: 'acerca', child: Text('Acerca de NEOESTADO')),
                 const PopupMenuItem(value: 'facebook', child: Text('Síguenos en Facebook')),
                 const PopupMenuItem(value: 'salir', child: Text('Cerrar sesión')),
@@ -193,7 +208,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                     if (t.$1 == 'Guardados')
                                       const _Saved()
                                     else
-                                    _ItemList(
+                                    _ItemList(uniq: p.uniq,
                                       items: t.$3,
                                       job: t.$4,
                                       onlyNew: _onlyNew,
@@ -256,10 +271,11 @@ class _ItemList extends StatelessWidget {
   final bool job;
   final bool onlyNew;
   final bool pending;
+  final bool uniq;
   final bool checked;
   final ValueChanged<bool> onToggleNew;
   final Future<void> Function() onRefresh;
-  const _ItemList({required this.items, required this.job, required this.onlyNew, required this.onToggleNew, required this.onRefresh, required this.pending, required this.checked});
+  const _ItemList({required this.items, required this.job, required this.onlyNew, required this.onToggleNew, required this.onRefresh, required this.pending, required this.checked, required this.uniq});
 
   @override
   Widget build(BuildContext context) {
@@ -288,7 +304,7 @@ class _ItemList extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: Text('Estamos preparando tus resultados con tu nueva configuración; llegan en unos minutos.'),
             ),
-          if (shown.isEmpty)
+          if (shown.isEmpty && !(pending && items.isEmpty))
             Padding(
               padding: const EdgeInsets.all(32),
               child: Text(
@@ -308,7 +324,7 @@ class _ItemList extends StatelessWidget {
               ),
             for (final i in g.value) ItemCard(item: i, job: job),
           ],
-          const _Sources(),
+          _Sources(uniq: uniq),
         ],
       ),
     );
@@ -317,7 +333,8 @@ class _ItemList extends StatelessWidget {
 
 /// Al pie de los resultados: no somos el Estado y de qué portales sale todo (exigido por Google Play).
 class _Sources extends StatelessWidget {
-  const _Sources();
+  final bool uniq;
+  const _Sources({required this.uniq});
 
   @override
   Widget build(BuildContext context) {
@@ -329,7 +346,7 @@ class _Sources extends StatelessWidget {
         const SizedBox(height: 4),
         Text(avisoNoEsEstado, style: t.bodySmall?.copyWith(color: Marca.suave)),
         const SizedBox(height: 4),
-        const FuentesOficiales(),
+        FuentesOficiales(uniq: uniq),
       ]),
     );
   }

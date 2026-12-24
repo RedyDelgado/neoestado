@@ -11,8 +11,9 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 
 /**
- * Lo que el suscriptor elige recibir desde la app: compras públicas (con o sin la UNIQ), empleos o ambos, dentro de
- * los límites de cada lista (salvo que el administrador lo haya marcado «sin límites»).
+ * Lo que el suscriptor elige recibir desde la app: compras públicas, empleos o ambos, dentro de los límites de cada
+ * lista (salvo que el administrador lo haya marcado «sin límites»). La UNIQ la activa solo el administrador en el
+ * panel: si la app (o una versión anterior de ella) manda «purchases.uniq», se ignora.
  */
 class AppPreferencesRequest extends FormRequest
 {
@@ -57,13 +58,12 @@ class AppPreferencesRequest extends FormRequest
         return [
             'purchases' => ['required', 'array'],
             'purchases.enabled' => ['required', 'boolean'],
-            'purchases.uniq' => ['sometimes', 'boolean'],
             'purchases.keywords' => $list('keywords'), 'purchases.keywords.*' => $word,
             'purchases.regions' => $list('regions'), 'purchases.regions.*' => [new ValidRegion],
             'purchases.entities' => $list('entities'), 'purchases.entities.*' => [...$word, function (string $attribute, mixed $value, \Closure $fail) {
                 $entity = Str::upper(Str::ascii((string) $value));
                 if (preg_match('/\bUNIQ\b/', $entity) || str_contains($entity, 'INTERCULTURAL DE QUILLABAMBA')) {
-                    $fail('Para la UNIQ activa «Cotizaciones de la UNIQ».');
+                    $fail('Esa entidad no se puede agregar desde la app.');
                 }
             }],
             'jobs' => ['required', 'array'],
@@ -87,8 +87,8 @@ class AppPreferencesRequest extends FormRequest
             }
             // la app manda listas vacías, y para Laravel filled([]) es verdadero: se mira el contenido
             if ($purchases && ! $this->input('purchases.keywords') && ! $this->input('purchases.regions') && ! $this->input('purchases.entities')
-                && ! $this->boolean('purchases.uniq')) {
-                $validator->errors()->add('purchases.keywords', 'Para cotizaciones agrega al menos una palabra clave, región, entidad o la UNIQ.');
+                && ! ($this->user() instanceof Subscriber && $this->user()->include_uniq)) {
+                $validator->errors()->add('purchases.keywords', 'Para cotizaciones agrega al menos una palabra clave, región o entidad.');
             }
             if ($jobs && ! $this->input('jobs.keywords') && ! $this->input('jobs.regions') && ! $this->filled('jobs.min_salary')) {
                 $validator->errors()->add('jobs.keywords', 'Para empleos agrega al menos una palabra del puesto, una región o un sueldo mínimo.');
@@ -115,9 +115,6 @@ class AppPreferencesRequest extends FormRequest
             'jobs.keywords' => 'job_keywords', 'jobs.regions' => 'job_regions', 'jobs.min_salary' => 'job_min_salary',
         ];
         $data = ['wants_purchases' => $this->boolean('purchases.enabled'), 'wants_jobs' => $this->boolean('jobs.enabled')];
-        if ($this->has('purchases.uniq')) {
-            $data['include_uniq'] = $this->boolean('purchases.uniq');
-        }
         foreach ($map as $input => $column) {
             if ($this->has($input)) {
                 $data[$column] = $this->input($input);

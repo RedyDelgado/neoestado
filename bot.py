@@ -782,19 +782,23 @@ def recolectar(perfiles, ahora):
         previa = None
     if any(x["uniq"] for x in faltan):
         descargar_uniq(s, ahora)
-    errores = 0
+    errores, caidas = 0, []
     for perfil in faltan:
         try:
             log.info("Recolectando para %s", perfil["nombre"])
-            generar(perfil, s, ahora, estado, s.compartido.get("uniq"), None)
+            generar(perfil, s, ahora, estado, s.compartido.get("uniq"), None, caidas)
         except Exception:
             errores += 1
             log.exception("Falló la recolección de [%s]", perfil["nombre"])
+    caidas = sorted(set(caidas))
+    if caidas:
+        log.warning("Fuentes con fallas en esta descarga: %s", ", ".join(caidas))
     datos = descarga.exportar(s, estado, ahora, [p for p in faltan], previa)
     tamano = descarga.subir(datos)
     guardar_estado(estado, ahora)
     log.info("Descarga subida al panel: %d consultas, %.1f MB comprimidos", len(datos["gets"]), tamano / 1e6)
-    print(f"Descarga subida: {len(datos['gets'])} consultas, {tamano / 1e6:.1f} MB, {len(faltan)} perfiles, {errores} con error")
+    print(f"Descarga subida: {len(datos['gets'])} consultas, {tamano / 1e6:.1f} MB, {len(faltan)} perfiles, {errores} con error"
+          + (f"; fuentes con fallas: {', '.join(caidas)}" if caidas else ""))
     return 1 if errores == len(faltan) else 0
 
 

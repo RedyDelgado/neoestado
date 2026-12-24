@@ -6,14 +6,14 @@ use App\Mail\AppLoginCodeMail;
 use App\Models\Subscriber;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Laravel\Sanctum\Sanctum;
+use Tests\GoogleTokens;
 use Tests\TestCase;
 
 class AppTrialTest extends TestCase
 {
-    use RefreshDatabase;
+    use GoogleTokens, RefreshDatabase;
 
     private function register(string $email, string $name = 'Luz Quispe'): string
     {
@@ -29,7 +29,7 @@ class AppTrialTest extends TestCase
         return $this->postJson('/api/app/login/verify', ['email' => $email, 'code' => $code])->assertOk()->json('token');
     }
 
-    public function test_new_user_registers_and_gets_seven_free_days(): void
+    public function test_new_user_registers_and_gets_fifteen_free_days(): void
     {
         $token = $this->register('Luz@Example.com');
 
@@ -37,7 +37,7 @@ class AppTrialTest extends TestCase
             ->assertJsonPath('data.name', 'Luz Quispe')
             ->assertJsonPath('data.active', true)
             ->assertJsonPath('data.trial', true)
-            ->assertJsonPath('data.days_left', 7);
+            ->assertJsonPath('data.days_left', 15);
         $this->assertSame(['luz@example.com'], Subscriber::sole()->emails);
         $this->assertSame(0, Subscriber::sole()->payments()->count());
     }
@@ -91,7 +91,7 @@ class AppTrialTest extends TestCase
     public function test_when_the_trial_ends_the_feed_says_so_and_a_payment_reactivates_it(): void
     {
         $this->register('luz@example.com');
-        $this->travel(7)->days();
+        $this->travel(15)->days();
         $subscriber = Subscriber::sole();
         Sanctum::actingAs($subscriber, ['app']);
         $this->getJson('/api/app/feed')->assertOk();
@@ -123,10 +123,11 @@ class AppTrialTest extends TestCase
     public function test_google_registers_only_when_asked(): void
     {
         config(['panel.app.google_client_ids' => ['web-client']]);
-        Http::fake(['oauth2.googleapis.com/*' => Http::response(['aud' => 'web-client', 'iss' => 'accounts.google.com', 'email' => 'luz@gmail.com', 'email_verified' => 'true', 'exp' => time() + 60])]);
+        $this->fakeGoogle();
+        $token = $this->googleToken('luz@gmail.com');
 
-        $this->postJson('/api/app/login/google', ['id_token' => 'x'])->assertNotFound()->assertJsonPath('can_register', true);
-        $this->postJson('/api/app/login/google', ['id_token' => 'x', 'register' => true, 'name' => 'Luz'])
+        $this->postJson('/api/app/login/google', ['id_token' => $token])->assertNotFound()->assertJsonPath('can_register', true);
+        $this->postJson('/api/app/login/google', ['id_token' => $token, 'register' => true, 'name' => 'Luz'])
             ->assertOk()->assertJsonPath('account.trial', true);
     }
 

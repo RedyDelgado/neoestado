@@ -4,6 +4,7 @@ Usar solo si Google vuelve a rechazar NEOESTADO (`pe.neoestado.app`) por «Misle
 *Estado según las políticas* → el problema → *Apelar*. Google responde en hasta 7 días.
 
 Antes de apelar, revisa que todo lo que dice la apelación siga siendo cierto: abre cada enlace y mira la app 1.4.1.
+Desde la versión siguiente la lista de fuentes ya no está en el ingreso: se abre con «¿Qué es NEOESTADO? / Fuentes oficiales».
 
 ## Texto (en inglés, el idioma que revisa Google)
 

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -35,7 +36,8 @@ class Push {
         _started = true;
       }
       final fm = FirebaseMessaging.instance;
-      await fm.requestPermission();
+      // en Android el permiso ya lo pidió Notifier.enable(): pedirlo aquí otra vez lo mostraba dos veces
+      if (Platform.isIOS) await fm.requestPermission();
       await fm.register();
     } catch (e) {
       debugPrint('Avisos push no disponibles: $e');

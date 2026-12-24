@@ -34,7 +34,7 @@ class AccountController extends Controller
         return new AppAccountResource($subscriber);
     }
 
-    /** Lo último que encontró el bot, solo de lo que eligió (la UNIQ, si la eligió). Sin servicio vigente no hay resultados. */
+    /** Lo último que encontró el bot, solo de lo que eligió (la UNIQ, si el administrador se la activó). Sin servicio vigente no hay resultados. */
     public function feed(Request $request): JsonResponse
     {
         $subscriber = $this->subscriber($request);

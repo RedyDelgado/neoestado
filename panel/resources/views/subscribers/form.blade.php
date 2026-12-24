@@ -48,7 +48,7 @@
                 </label>
                 <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 p-3.5 transition hover:border-marca-200 has-[:checked]:border-marca-300 has-[:checked]:bg-marca-50/50">
                     <input type="checkbox" name="include_uniq" value="1" @checked(old('include_uniq', $subscriber->include_uniq)) class="mt-0.5 h-4 w-4 rounded accent-marca-700">
-                    <span class="text-sm"><b>Cotizaciones de la UNIQ</b><br><span class="text-slate-500">Las cotizaciones en línea de la Universidad de Quillabamba.</span></span>
+                    <span class="text-sm"><b>Cotizaciones de la UNIQ</b><br><span class="text-slate-500">Las cotizaciones en línea de la Universidad de Quillabamba. Solo tú puedes activarlas; el suscriptor no ve esta opción en la app.</span></span>
                 </label>
                 <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-amber-200 bg-amber-50/50 p-3.5 sm:col-span-2">
                     <input type="checkbox" name="unlimited" value="1" @checked(old('unlimited', $subscriber->unlimited)) class="mt-0.5 h-4 w-4 rounded accent-marca-700">
