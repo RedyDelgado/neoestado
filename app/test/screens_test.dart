@@ -1,9 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:neoestado/api.dart';
 import 'package:neoestado/favorites.dart';
 import 'package:neoestado/models.dart';
+import 'package:neoestado/screens/about_screen.dart';
+import 'package:neoestado/screens/guide_screen.dart';
+import 'package:neoestado/screens/login_screen.dart';
 import 'package:neoestado/screens/preferences_screen.dart';
+import 'package:neoestado/screens/splash_screen.dart';
 import 'package:neoestado/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -38,11 +43,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('las fuentes oficiales están todas a la vista (Google Play)', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: SingleChildScrollView(child: FuentesOficiales()))));
-    for (final portal in ['prod4.seace.gob.pe', 'prod6.seace.gob.pe', 'cotizaciones.uniq.edu.pe', 'mtpe-candidatos.empleosperu.gob.pe', 'app.servir.gob.pe']) {
+  testWidgets('las fuentes oficiales están todas en «¿Qué es NEOESTADO?» (Google Play)', (tester) async {
+    tester.view.physicalSize = const Size(400, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(home: AboutScreen()));
+    for (final portal in ['prod4.seace.gob.pe', 'prod6.seace.gob.pe', 'mtpe-candidatos.empleosperu.gob.pe', 'app.servir.gob.pe']) {
       expect(find.textContaining(portal, findRichText: true), findsOneWidget, reason: portal);
     }
+  });
+
+  testWidgets('la UNIQ solo se nombra a quien el administrador autoriza', (tester) async {
+    tester.view.physicalSize = const Size(400, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final uniq = find.textContaining(RegExp('uniq', caseSensitive: false), findRichText: true);
+    await tester.pumpWidget(const MaterialApp(home: AboutScreen()));
+    expect(uniq, findsNothing);
+    await tester.pumpWidget(MaterialApp(home: LoginScreen(key: UniqueKey(), onLoggedIn: (_) {}, googleEnabled: true)));
+    expect(uniq, findsNothing);
+    await tester.pumpWidget(const MaterialApp(home: AboutScreen(uniq: true)));
+    expect(find.textContaining('cotizaciones.uniq.edu.pe', findRichText: true), findsOneWidget);
   });
 
   test('al eliminar la cuenta no queda nada guardado en el celular', () async {
@@ -53,6 +74,112 @@ void main() {
     await Favorites.clear();
     await Favorites.load();
     expect(Favorites.items.value, isEmpty);
+  });
+
+  testWidgets('el logo de inicio se anima, sigue brillando y se puede cerrar en cualquier momento', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: SplashScreen()));
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.takeException(), isNull);
+    }
+    await tester.pumpWidget(const SizedBox()); // no deja temporizadores pendientes
+  });
+
+  testWidgets('con las animaciones apagadas el logo de inicio sale quieto', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: MediaQuery(data: MediaQueryData(disableAnimations: true), child: SplashScreen()),
+    ));
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  group('ingreso con Google', () {
+    late List<(bool, String?)> calls;
+    late int entered;
+
+    Future<void> open(WidgetTester tester, {required bool exists, String? idToken = 'tok'}) async {
+      calls = [];
+      entered = 0;
+      tester.view.physicalSize = const Size(320, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        home: LoginScreen(
+          onLoggedIn: (_) => entered++,
+          googleEnabled: true,
+          pickGoogle: () async => (idToken: idToken, email: 'luz@gmail.com', name: 'Luz Quispe'),
+          loginWithGoogle: (token, {register = false, name}) async {
+            calls.add((register, name));
+            if (!exists && !register) throw ApiException('No está registrado.', 404, {'can_register': true});
+            return Account.fromJson({
+              'preferences': {
+                'purchases': {'enabled': false},
+                'jobs': {'enabled': false},
+              },
+            });
+          },
+        ),
+      ));
+      expect(find.byType(TextField), findsNothing); // nada que escribir
+      expect(find.byType(FuentesOficiales), findsNothing); // van en «¿Qué es NEOESTADO?», con su enlace a la vista
+      expect(find.textContaining('Fuentes oficiales'), findsOneWidget);
+      await tester.tap(find.text('Continuar con Google'));
+      // sin pumpAndSettle: el círculo de carga sigue girando detrás del cuadro
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    testWidgets('quien ya tiene cuenta entra de frente', (tester) async {
+      await open(tester, exists: true);
+      expect(entered, 1);
+      expect(calls, [(false, null)]);
+    });
+
+    testWidgets('quien es nuevo confirma y su nombre sale de Google', (tester) async {
+      await open(tester, exists: false);
+      expect(entered, 0);
+      expect(find.text('Luz Quispe'), findsOneWidget);
+      expect(find.text('luz@gmail.com'), findsOneWidget);
+      await tester.tap(find.text('Crear mi cuenta'));
+      await tester.pumpAndSettle();
+      expect(entered, 1);
+      expect(calls, [(false, null), (true, 'Luz Quispe')]);
+    });
+
+    testWidgets('si cancela no se crea nada', (tester) async {
+      await open(tester, exists: false);
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+      expect(entered, 0);
+      expect(calls, [(false, null)]);
+    });
+
+    testWidgets('si Google falla queda el código por correo', (tester) async {
+      await open(tester, exists: true, idToken: null);
+      expect(calls, isEmpty);
+      expect(find.text('Recibir código'), findsOneWidget);
+      await tester.tap(find.text('Volver a Google'));
+      await tester.pumpAndSettle();
+      expect(find.text('Continuar con Google'), findsOneWidget);
+    });
+  });
+
+  testWidgets('la UNIQ no se puede activar desde la app; solo se informa a quien ya la tiene', (tester) async {
+    Future<void> open(bool uniq) => tester.pumpWidget(MaterialApp(
+          home: PreferencesScreen(
+            key: ValueKey(uniq),
+            account: Account.fromJson({
+              'preferences': {
+                'purchases': {'enabled': true, 'uniq': uniq},
+                'jobs': {'enabled': false},
+              },
+            }),
+          ),
+        ));
+    await open(false);
+    expect(find.textContaining('UNIQ'), findsNothing);
+    await open(true);
+    expect(find.text('Cotizaciones de la UNIQ'), findsOneWidget);
+    expect(find.byType(SwitchListTile), findsNWidgets(2)); // solo cotizaciones y empleos
   });
 
   testWidgets('guardar agrega lo escrito sin tocar «+» y avisa si no se puede', (tester) async {
@@ -78,5 +205,34 @@ void main() {
     await tester.enterText(find.byType(TextField), 'cemento');
     expect(key.currentState!.commit(), isTrue);
     expect(values, ['cemento']);
+  });
+
+  testWidgets('la guía se recorre hasta el final en un celular angosto y con letra grande', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      builder: (_, child) => MediaQuery(data: const MediaQueryData(textScaler: TextScaler.linear(1.6)), child: child!),
+      home: Builder(
+        builder: (context) => TextButton(onPressed: () => GuideScreen.open(context, finish: 'Elegir'), child: const Text('abrir')),
+      ),
+    ));
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+    for (var paso = 1; paso <= 4; paso++) {
+      expect(find.text('Paso $paso de 4'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Saltar'), paso < 4 ? findsOneWidget : findsNothing);
+      await tester.tap(find.text(paso < 4 ? 'Siguiente' : 'Elegir'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.byType(GuideScreen), findsNothing);
+  });
+
+  test('la guía sale sola una vez por cuenta', () async {
+    SharedPreferences.setMockInitialValues({});
+    expect(await GuideScreen.firstTime('ana@example.com'), isTrue);
+    expect(await GuideScreen.firstTime('ana@example.com'), isFalse);
+    expect(await GuideScreen.firstTime('luis@example.com'), isTrue);
   });
 }

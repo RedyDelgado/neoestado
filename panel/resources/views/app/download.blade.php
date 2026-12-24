@@ -21,7 +21,7 @@
 
     <div class="mx-auto mt-4 max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 class="font-semibold text-marca-950">¿Qué es NEOESTADO?</h2>
-        <p class="mt-2 text-sm text-slate-700">Cada mañana revisa los portales públicos del Estado peruano —las contrataciones del SEACE, las cotizaciones en línea de la UNIQ y las ofertas de empleo del MTPE y SERVIR— y te muestra solo lo que coincide con tus palabras clave, regiones y entidades.</p>
+        <p class="mt-2 text-sm text-slate-700">Cada mañana revisa los portales públicos del Estado peruano —las contrataciones del SEACE y las ofertas de empleo del MTPE y SERVIR— y te muestra solo lo que coincide con tus palabras clave, regiones y entidades.</p>
         <p class="mt-2 text-sm text-slate-700">Sirve para que proveedores locales, pequeñas empresas y profesionales no pierdan oportunidades por no poder revisar los portales todos los días.</p>
         <div class="mt-3 rounded-xl border border-marca-200 bg-marca-50 px-4 py-3 text-sm text-marca-950">
             <b>Sin fines de lucro.</b> El aporte de cada suscriptor se usa únicamente para el mantenimiento del sistema y el pago de los servicios básicos: el servidor, el correo de envío y la conexión.
@@ -30,7 +30,6 @@
         <p class="mt-3 text-xs font-semibold text-slate-600">Fuentes oficiales</p>
         <ul class="mt-1 space-y-1 text-xs text-slate-500">
             <li>SEACE (OECE): <a class="text-marca-700 underline" href="https://prod4.seace.gob.pe/openegocio/" rel="noopener" target="_blank">prod4.seace.gob.pe/openegocio</a> · <a class="text-marca-700 underline" href="https://prod6.seace.gob.pe/buscador-publico/contrataciones" rel="noopener" target="_blank">contrataciones menores</a></li>
-            <li>Cotizaciones de la UNIQ: <a class="text-marca-700 underline" href="https://cotizaciones.uniq.edu.pe/cotizaciones/ver_cotizaciones" rel="noopener" target="_blank">cotizaciones.uniq.edu.pe</a></li>
             <li>Empleos Perú (MTPE): <a class="text-marca-700 underline" href="https://mtpe-candidatos.empleosperu.gob.pe/search-jobs" rel="noopener" target="_blank">mtpe-candidatos.empleosperu.gob.pe</a></li>
             <li>Talento Perú (SERVIR): <a class="text-marca-700 underline" href="https://app.servir.gob.pe/DifusionOfertasExterno/faces/consultas/ofertas_laborales.xhtml" rel="noopener" target="_blank">app.servir.gob.pe</a></li>
         </ul>
@@ -44,7 +43,7 @@
             <li>Abre el archivo descargado. La primera vez Android pide <b>permitir instalar apps de esta fuente</b>: actívalo y vuelve atrás.</li>
             <li>Toca <b>Instalar</b> y luego <b>Abrir</b>.</li>
             @if (config('panel.trial_days') > 0)
-                <li>¿Eres nuevo? Toca <b>Crear cuenta</b> y prueba <b>{{ config('panel.trial_days') }} días gratis</b>. Si ya eres suscriptor, entra con el <b>correo con el que te registraste</b>.</li>
+                <li>¿Eres nuevo? Toca <b>Continuar con Google</b>, elige tu Gmail y prueba <b>{{ config('panel.trial_days') }} días gratis</b>. Si ya eres suscriptor, entra con el <b>correo con el que te registraste</b> (si no es de Google, toca <b>Usar otro correo</b> y te llega un código).</li>
             @else
                 <li>Entra con el <b>mismo correo con el que te registraste</b>: te llega un código de 6 dígitos a ese correo.</li>
             @endif

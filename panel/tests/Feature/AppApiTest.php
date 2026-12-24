@@ -10,11 +10,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Laravel\Sanctum\Sanctum;
+use Tests\GoogleTokens;
 use Tests\TestCase;
 
 class AppApiTest extends TestCase
 {
-    use RefreshDatabase;
+    use GoogleTokens, RefreshDatabase;
 
     private function subscriber(array $extra = []): Subscriber
     {
@@ -91,13 +92,45 @@ class AppApiTest extends TestCase
     {
         config(['panel.app.google_client_ids' => ['web-client']]);
         $this->subscriber();
-        Http::fake(['oauth2.googleapis.com/*' => Http::sequence()
-            ->push(['aud' => 'otro', 'iss' => 'accounts.google.com', 'email' => 'ana.perez@gmail.com', 'email_verified' => 'true', 'exp' => time() + 60])
-            ->push(['aud' => 'web-client', 'iss' => 'accounts.google.com', 'email' => 'ana.perez@gmail.com', 'email_verified' => 'true', 'exp' => time() + 60]),
-        ]);
+        $this->fakeGoogle();
+        $email = 'Ana.Perez@gmail.com';
+        $good = $this->googleToken($email);
+        [$head, , $sign] = explode('.', $good);
+        $forged = $head.'.'.explode('.', $this->googleToken('otra@example.com'))[1].'.'.$sign;
 
-        $this->postJson('/api/app/login/google', ['id_token' => 'x'])->assertUnauthorized();
-        $this->postJson('/api/app/login/google', ['id_token' => 'x'])->assertOk()->assertJsonStructure(['token']);
+        foreach ([
+            'otro cliente' => $this->googleToken($email, ['aud' => 'otro']),
+            'otro emisor' => $this->googleToken($email, ['iss' => 'https://malo.example.com']),
+            'vencido' => $this->googleToken($email, ['exp' => time() - 3600]),
+            'correo sin verificar' => $this->googleToken($email, ['email_verified' => false]),
+            'contenido cambiado' => $forged,
+            'clave desconocida' => $this->googleToken($email, [], 'otra-clave'),
+            'cualquier texto' => 'x',
+        ] as $case => $token) {
+            $this->assertSame(401, $this->postJson('/api/app/login/google', ['id_token' => $token])->status(), $case);
+        }
+        $this->postJson('/api/app/login/google', ['id_token' => $good])->assertOk()->assertJsonStructure(['token']);
+        // las claves quedan en caché: no se consulta a Google en cada ingreso (la segunda es por la clave desconocida)
+        Http::assertSentCount(2);
+    }
+
+    public function test_google_login_says_so_when_google_does_not_answer(): void
+    {
+        config(['panel.app.google_client_ids' => ['web-client']]);
+        Http::fake(['www.googleapis.com/*' => Http::response('', 500)]);
+
+        $this->postJson('/api/app/login/google', ['id_token' => $this->googleToken('ana.perez@gmail.com')])->assertStatus(503);
+    }
+
+    public function test_the_session_does_not_expire_until_the_subscriber_logs_out(): void
+    {
+        $token = $this->subscriber(['paid_until' => today()->addYears(3)])->createToken('app', ['app'])->plainTextToken;
+
+        $this->travel(2)->years();
+        $this->withToken($token)->getJson('/api/app/me')->assertOk();
+        $this->withToken($token)->postJson('/api/app/logout')->assertNoContent();
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->getJson('/api/app/me')->assertUnauthorized();
     }
 
     public function test_app_token_cannot_use_the_admin_or_bot_api(): void
@@ -108,7 +141,7 @@ class AppApiTest extends TestCase
         $this->getJson('/api/bot/profiles')->assertForbidden();
     }
 
-    public function test_preferences_choose_purchases_or_jobs_and_the_uniq_only_with_its_switch(): void
+    public function test_preferences_choose_purchases_or_jobs_and_never_the_uniq_as_entity(): void
     {
         $subscriber = $this->subscriber();
         Sanctum::actingAs($subscriber, ['app']);
@@ -122,10 +155,12 @@ class AppApiTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('purchases.enabled');
 
         // la app manda las listas vacías: encender una parte sin decir qué buscar no vale
+        $subscriber->update(['include_uniq' => false]);
         $this->putJson('/api/app/preferences', [
             'purchases' => ['enabled' => true, 'uniq' => false, 'keywords' => [], 'regions' => [], 'entities' => []],
             'jobs' => ['enabled' => true, 'keywords' => [], 'regions' => [], 'min_salary' => null],
         ])->assertUnprocessable()->assertJsonValidationErrors(['purchases.keywords', 'jobs.keywords']);
+        $subscriber->update(['include_uniq' => true]); // se la activa el administrador
 
         $this->putJson('/api/app/preferences', [
             'purchases' => ['enabled' => false],
@@ -147,14 +182,10 @@ class AppApiTest extends TestCase
             ->assertJsonPath('data.0.empleo_sueldo_min', '2500');
     }
 
-    public function test_subscriber_can_choose_the_uniq_and_stays_within_the_limits(): void
+    public function test_subscriber_stays_within_the_limits(): void
     {
         $subscriber = $this->subscriber(['include_uniq' => false]);
         Sanctum::actingAs($subscriber, ['app']);
-
-        $this->putJson('/api/app/preferences', ['purchases' => ['enabled' => true, 'uniq' => true], 'jobs' => ['enabled' => false]])
-            ->assertOk()->assertJsonPath('data.preferences.purchases.uniq', true)->assertJsonPath('data.limits.regions', 3);
-        $this->assertTrue($subscriber->fresh()->include_uniq);
 
         $this->putJson('/api/app/preferences', [
             'purchases' => ['enabled' => true, 'regions' => ['CUSCO', 'PUNO', 'LIMA', 'PIURA']], 'jobs' => ['enabled' => false],
@@ -168,7 +199,34 @@ class AppApiTest extends TestCase
         $this->assertTrue($subscriber->fresh()->unlimited);
     }
 
-    public function test_feed_shows_the_uniq_only_to_who_chose_it(): void
+    public function test_only_the_administrator_turns_the_uniq_on_or_off(): void
+    {
+        $uniqOnly = ['purchases' => ['enabled' => true, 'uniq' => true, 'keywords' => [], 'regions' => [], 'entities' => []], 'jobs' => ['enabled' => false]];
+        $subscriber = $this->subscriber(['include_uniq' => false]);
+        Sanctum::actingAs($subscriber, ['app']);
+
+        // una app anterior todavía manda el interruptor: no lo activa ni cuenta como algo que buscar
+        $this->putJson('/api/app/preferences', $uniqOnly)->assertUnprocessable()->assertJsonValidationErrors('purchases.keywords');
+        $this->putJson('/api/app/preferences', ['purchases' => ['enabled' => true, 'uniq' => true, 'keywords' => ['cemento']], 'jobs' => ['enabled' => false]])
+            ->assertOk()->assertJsonPath('data.preferences.purchases.uniq', false);
+        $this->assertFalse($subscriber->fresh()->include_uniq);
+
+        // el administrador se la activa a quien solo seguía empleos: las compras se encienden para que le llegue
+        $subscriber->update(['wants_purchases' => false, 'wants_jobs' => true]);
+        $this->actingAs(User::factory()->create(), 'web')->put("/subscribers/{$subscriber->id}", [
+            'name' => 'Ana', 'emails' => ['ana@example.com'], 'job_keywords' => ['ingeniero'], 'include_uniq' => '1',
+        ])->assertSessionHasNoErrors();
+        $this->assertTrue($subscriber->fresh()->include_uniq);
+        $this->assertTrue($subscriber->fresh()->wants_purchases);
+
+        // con la UNIQ activada no necesita palabras, y la app no puede quitársela
+        Sanctum::actingAs($subscriber->fresh(), ['app']);
+        $uniqOnly['purchases']['uniq'] = false;
+        $this->putJson('/api/app/preferences', $uniqOnly)->assertOk()->assertJsonPath('data.preferences.purchases.uniq', true);
+        $this->assertTrue($subscriber->fresh()->include_uniq);
+    }
+
+    public function test_feed_shows_the_uniq_only_to_who_has_it(): void
     {
         $subscriber = $this->subscriber(['include_uniq' => false]);
         $post = fn () => $this->postJson('/api/bot/feed', [

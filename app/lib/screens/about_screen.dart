@@ -7,10 +7,12 @@ import '../widgets.dart';
 
 /// Qué es NEOESTADO, para qué sirve y por qué se cobra un aporte (sin fines de lucro).
 class AboutScreen extends StatelessWidget {
-  const AboutScreen({super.key});
+  /// El administrador le activó las cotizaciones de la UNIQ: solo entonces se citan.
+  final bool uniq;
+  const AboutScreen({super.key, this.uniq = false});
 
-  static Future<void> open(BuildContext context) =>
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AboutScreen()));
+  static Future<void> open(BuildContext context, {bool uniq = false}) =>
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => AboutScreen(uniq: uniq)));
 
   @override
   Widget build(BuildContext context) {
@@ -21,11 +23,11 @@ class AboutScreen extends StatelessWidget {
         children: [
           const Center(child: FullLogo(height: 130)),
           const SizedBox(height: 16),
-          const _Bloque(
+          _Bloque(
             icono: Icons.travel_explore,
             titulo: '¿Qué es?',
             texto: 'NEOESTADO revisa cada mañana los portales públicos del Estado peruano: las contrataciones del '
-                'SEACE (contrataciones menores y procedimientos de selección), las cotizaciones en línea de la UNIQ y '
+                'SEACE (contrataciones menores y procedimientos de selección)${uniq ? ', las cotizaciones en línea de la UNIQ' : ''} y '
                 'las ofertas de empleo del MTPE y de SERVIR. De todo lo publicado te muestra solo lo que coincide con tus palabras clave, regiones y '
                 'entidades, y te avisa de lo nuevo y de lo que está por cerrar.',
           ),
@@ -49,11 +51,11 @@ class AboutScreen extends StatelessWidget {
             titulo: 'No somos el Estado',
             texto: '$avisoNoEsEstado Cada aviso indica su fuente; tócalo para abrirlo en su portal oficial.',
           ),
-          const _Bloque(
+          _Bloque(
             icono: Icons.public,
             titulo: 'Fuentes oficiales',
-            texto: 'Toda la información de la app sale de estos portales, y de ningún otro. Toca uno para abrirlo:',
-            extra: FuentesOficiales(),
+            texto: 'Toda la información de la app sale de estos portales. Toca uno para abrirlo:',
+            extra: FuentesOficiales(uniq: uniq),
           ),
           OutlinedButton.icon(
             onPressed: () => openUrl(context, '${Config.apiUrl}/privacidad'),

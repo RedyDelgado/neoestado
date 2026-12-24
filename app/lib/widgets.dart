@@ -53,28 +53,29 @@ Future<void> openUrl(BuildContext context, String? url) async {
 const fuentesOficiales = <(String, String)>[
   ('SEACE · Oportunidades de negocio (OECE)', 'https://prod4.seace.gob.pe/openegocio/'),
   ('SEACE · Contrataciones menores (OECE)', 'https://prod6.seace.gob.pe/buscador-publico/contrataciones'),
-  ('Cotizaciones en línea de la UNIQ (universidad pública)', 'https://cotizaciones.uniq.edu.pe/cotizaciones/ver_cotizaciones'),
   ('Empleos Perú (MTPE)', 'https://mtpe-candidatos.empleosperu.gob.pe/search-jobs'),
   ('Talento Perú (SERVIR)', 'https://app.servir.gob.pe/DifusionOfertasExterno/faces/consultas/ofertas_laborales.xhtml'),
 ];
 
+/// Fuente que solo se cita a quien el administrador se la activó en el panel: no la pongas en el ingreso, la web ni la ficha.
+const fuenteUniq = ('Cotizaciones en línea de la UNIQ (universidad pública)', 'https://cotizaciones.uniq.edu.pe/cotizaciones/ver_cotizaciones');
+
 const avisoNoEsEstado = 'NEOESTADO es una app privada e independiente: no es una entidad del Estado, no representa a '
-    'ningún organismo público ni está autorizada por el OECE, el MTPE, SERVIR o la UNIQ. La información proviene de sus '
+    'ningún organismo público ni está autorizada por el OECE, el MTPE ni SERVIR. La información proviene de sus '
     'portales oficiales; confirma siempre bases y plazos en la publicación original.';
 
 /// Lista de enlaces a las fuentes oficiales, cada uno abre el portal del Estado.
 class FuentesOficiales extends StatelessWidget {
-  const FuentesOficiales({super.key, this.centrado = false});
-
-  final bool centrado;
+  final bool uniq;
+  const FuentesOficiales({super.key, this.uniq = false});
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Column(
-      crossAxisAlignment: centrado ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final (nombre, url) in fuentesOficiales)
+        for (final (nombre, url) in [...fuentesOficiales, if (uniq) fuenteUniq])
           InkWell(
             onTap: () => openUrl(context, url),
             child: Padding(
@@ -87,7 +88,6 @@ class FuentesOficiales extends StatelessWidget {
                     style: t.bodySmall?.copyWith(color: Marca.v700, decoration: TextDecoration.underline),
                   ),
                 ]),
-                textAlign: centrado ? TextAlign.center : TextAlign.start,
               ),
             ),
           ),

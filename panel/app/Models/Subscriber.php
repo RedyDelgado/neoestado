@@ -33,6 +33,12 @@ class Subscriber extends Model implements AuthenticatableContract
             $subscriber->state_key ??= $subscriber->name;
             $subscriber->telegram_link_code ??= Str::upper(Str::random(8));
         });
+        static::updating(function (self $subscriber) {
+            // el administrador le activa la UNIQ a quien en la app apagó las compras: se encienden para que le llegue
+            if ($subscriber->include_uniq && $subscriber->isDirty('include_uniq')) {
+                $subscriber->wants_purchases = true;
+            }
+        });
     }
 
     protected function casts(): array

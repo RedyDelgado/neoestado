@@ -1,8 +1,8 @@
 # NEOESTADO · App móvil (Flutter, Android e iOS)
 
-Quien es nuevo **crea su cuenta en la app y la prueba 7 días gratis**; el suscriptor entra con el **correo con el que está
-registrado en el panel** (en ambos casos llega un código de 6 dígitos, o se usa «Continuar con Google»), elige qué quiere recibir (**cotizaciones y licitaciones**, **ofertas de empleo** o ambas)
-y ve cada mañana lo que encontró el bot. Las **cotizaciones de la UNIQ** solo las ve quien las activa.
+Quien es nuevo **crea su cuenta en la app y la prueba 15 días gratis**; el suscriptor entra con el **correo con el que está
+registrado en el panel** (con «Continuar con Google», que toma nombre y correo del celular; con «Usar otro correo» llega un código de 6 dígitos), elige qué quiere recibir (**cotizaciones y licitaciones**, **ofertas de empleo** o ambas)
+y ve cada mañana lo que encontró el bot. Las **cotizaciones de la UNIQ** solo las ve quien las tiene activadas por el administrador en el panel.
 
 - La prueba es una sola vez por correo (`PANEL_TRIAL_DAYS` en el panel). Cada quien puede eliminar su cuenta desde el menú.
 - Si su pago no está vigente (o está en pausa) ve el aviso para renovar, no los resultados.
@@ -37,7 +37,7 @@ docker exec neoestado-web cat /data/caddy/pki/authorities/local/root.crt
 
 Con un dominio y certificado de Let's Encrypt no hace falta (deja `assets/ca.pem` vacío).
 
-## Ingreso con Google (opcional)
+## Ingreso con Google (el principal; si se compila sin su ID solo queda el código por correo)
 
 1. En Google Cloud Console → *APIs y servicios → Credenciales* crea tres IDs de cliente OAuth:
    **Aplicación web**, **Android** (paquete `pe.neoestado.app` + huella SHA-1 de tu clave de firma) e **iOS**
@@ -47,6 +47,10 @@ Con un dominio y certificado de Let's Encrypt no hace falta (deja `assets/ca.pem
 4. iOS: agrega en `ios/Runner/Info.plist` `GIDClientID` y el esquema de URL invertido del cliente iOS.
 
 Huella SHA-1 de la clave de firma: `keytool -list -v -keystore TU_CLAVE.jks`.
+
+Google Play vuelve a firmar la app con claves propias: cada una necesita su cliente **Android** o «Continuar con Google» falla en la
+app instalada desde Play. Registradas el 24/12/2026 las 3 de *Play Console → Protegida con Play → Firma de aplicaciones*; si se
+cambia la clave ahí, agrega la nueva huella.
 
 ## Firma para publicar
 

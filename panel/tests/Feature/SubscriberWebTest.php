@@ -5,12 +5,12 @@ namespace Tests\Feature;
 use App\Models\Subscriber;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Http;
+use Tests\GoogleTokens;
 use Tests\TestCase;
 
 class SubscriberWebTest extends TestCase
 {
-    use RefreshDatabase;
+    use GoogleTokens, RefreshDatabase;
 
     public function test_guests_are_sent_to_login(): void
     {
@@ -34,19 +34,14 @@ class SubscriberWebTest extends TestCase
     {
         config(['panel.app.google_client_ids' => ['web-client']]);
         User::factory()->create(['email' => 'Admin@Example.com']);
-        $claims = fn (string $email, string $aud = 'web-client') => ['aud' => $aud, 'iss' => 'accounts.google.com', 'email' => $email, 'email_verified' => 'true', 'exp' => time() + 60];
-        Http::fake(['oauth2.googleapis.com/*' => Http::sequence()
-            ->push($claims('admin@example.com', 'otro'))
-            ->push($claims('suscriptor@gmail.com'))
-            ->push($claims('admin@example.com')),
-        ]);
+        $this->fakeGoogle();
 
         $this->get('/login')->assertOk()->assertSee('accounts.google.com/gsi/client', false)->assertSee('web-client')->assertDontSee('Contraseña');
         $this->post('/login', ['email' => 'admin@example.com', 'password' => 'password'])->assertNotFound();
-        $this->post('/login/google', ['credential' => 'x'])->assertRedirect('/login')->assertSessionHasErrors('email');
-        $this->post('/login/google', ['credential' => 'x'])->assertSessionHasErrors(['email' => 'Esa cuenta de Google no tiene acceso al panel.']);
+        $this->post('/login/google', ['credential' => $this->googleToken('admin@example.com', ['aud' => 'otro'])])->assertRedirect('/login')->assertSessionHasErrors('email');
+        $this->post('/login/google', ['credential' => $this->googleToken('suscriptor@gmail.com')])->assertSessionHasErrors(['email' => 'Esa cuenta de Google no tiene acceso al panel.']);
         $this->assertGuest();
-        $this->post('/login/google', ['credential' => 'x'])->assertRedirect('/subscribers');
+        $this->post('/login/google', ['credential' => $this->googleToken('admin@example.com')])->assertRedirect('/subscribers');
         $this->assertAuthenticated();
     }
 

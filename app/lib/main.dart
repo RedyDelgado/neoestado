@@ -7,6 +7,7 @@ import 'background.dart';
 import 'models.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
+import 'screens/splash_screen.dart';
 import 'theme.dart';
 import 'update_notice.dart';
 
@@ -15,6 +16,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('es');
   AppVersion.load(); // para que ya esté lista al abrir el menú
+  await SplashScreen.preload();
   runApp(const NeoestadoApp());
 }
 
@@ -52,18 +54,21 @@ class _GateState extends State<Gate> {
   @override
   void initState() {
     super.initState();
-    _start();
+    final still = WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
+    _start(intro: still ? Duration.zero : SplashScreen.intro);
   }
 
-  Future<void> _start() async {
+  /// [intro]: lo mínimo que se ve el logo al abrir; corre a la vez que la carga, no se suma.
+  Future<void> _start({Duration intro = Duration.zero}) async {
+    final shown = Future<void>.delayed(intro);
     if (await Api.instance.token() != null) {
       try {
         _account = await Api.instance.me();
-        Notifier.enable();
       } on ApiException catch (e) {
         if (!e.unauthorized) _error = e.message;
       }
     }
+    await shown;
     if (mounted) setState(() => _loading = false);
   }
 
@@ -75,10 +80,7 @@ class _GateState extends State<Gate> {
     _start();
   }
 
-  void _loggedIn(Account a) {
-    setState(() => _account = a);
-    Notifier.enable();
-  }
+  void _loggedIn(Account a) => setState(() => _account = a);
 
   Future<void> _logout() async {
     await Notifier.disable();
@@ -87,8 +89,15 @@ class _GateState extends State<Gate> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+  Widget build(BuildContext context) => ColoredBox(
+        color: Colors.white, // sin esto el fundido deja ver el negro de atrás
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 450),
+          child: _loading ? const SplashScreen() : KeyedSubtree(key: const ValueKey('app'), child: _screen()),
+        ),
+      );
+
+  Widget _screen() {
     if (_error case final error?) return _NoConnection(message: error, onRetry: _retry);
     final a = _account;
     if (a == null) return LoginScreen(onLoggedIn: _loggedIn);

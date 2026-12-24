@@ -39,7 +39,7 @@ Cada suscriptor elige qué seguir:
 - **Palabras clave**, por ejemplo `cemento`, `"sistema académico"`. Con comillas, las palabras deben ir juntas.
 - **Regiones**, por ejemplo `CUSCO` o `APURIMAC/ABANCAY`. Las palabras clave se buscan solo ahí.
 - **Entidades**, por ejemplo `UGEL LA CONVENCION`. Recibe todo lo que tengan abierto.
-- **UNIQ**: sí o no.
+- **UNIQ**: sí o no (solo la activa el administrador en el panel; el suscriptor no ve la opción en la app).
 - **Empleos**: palabras del puesto, regiones y sueldo mínimo.
 
 ## 2. Cómo funciona en 4 pasos

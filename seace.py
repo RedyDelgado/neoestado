@@ -134,6 +134,7 @@ def _menores_vigentes(s, ahora, **filtros):
     (palabra_clave, codigo_departamento, codigo_provincia)."""
     salida, pagina = {}, 1
     while True:
+        inicio_consulta = time.monotonic()
         r = s.get(URL_MENORES, timeout=30, params={
             "anio": ahora.year, "lista_estado_contrato": 2,  # 2 = Vigente
             "page": pagina, "page_size": 100, "campo_orden": 1, "orden": 2, **filtros})
@@ -154,6 +155,9 @@ def _menores_vigentes(s, ahora, **filtros):
         if pagina * 100 >= (datos.get("pageable") or {}).get("totalElements", 0):
             return list(salida.values())
         pagina += 1
+        tardo = time.monotonic() - inicio_consulta
+        if 0.05 < tardo < PAUSA_PROD6:  # más de una por segundo y el portal bloquea; lo que sale de memoria no espera
+            time.sleep(PAUSA_PROD6 - tardo)
 
 
 def _una_vez(s, clave, descargar):

@@ -86,7 +86,7 @@ class BotController extends Controller
         if (! $subscriber) {
             return response()->json(['message' => 'Suscriptor no encontrado'], 404);
         }
-        // la UNIQ solo para quien la eligió
+        // la UNIQ solo para quien la tiene activada por el administrador
         $wantsUniq = $subscriber->include_uniq && $subscriber->wants_purchases;
         $keep = fn (array $items) => array_values(array_filter($items, fn (array $item) => $wantsUniq || ! AppFeed::isUniq($item)));
         $purchases = $keep($data['compras']);

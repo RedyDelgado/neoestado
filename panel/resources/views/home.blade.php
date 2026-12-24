@@ -277,7 +277,7 @@
 
 <footer class="border-t border-slate-200 bg-white">
     <div class="mx-auto max-w-5xl px-4 py-8 text-xs leading-5 text-slate-500">
-        <p>NEOESTADO es un servicio privado e independiente: no es una entidad del Estado ni representa a ningún organismo público. La información proviene de los portales oficiales (SEACE, UNIQ, Empleos Perú y SERVIR); revisa siempre las bases y plazos en la fuente antes de cotizar o postular.</p>
+        <p>NEOESTADO es un servicio privado e independiente: no es una entidad del Estado ni representa a ningún organismo público. La información proviene de los portales oficiales (como SEACE, Empleos Perú y SERVIR); revisa siempre las bases y plazos en la fuente antes de cotizar o postular.</p>
         <p class="mt-3 flex flex-wrap gap-x-4 gap-y-1">
             <a href="{{ route('app.download') }}" class="hover:text-marca-700">App de Android</a>
             <a href="{{ route('privacy') }}" class="hover:text-marca-700">Privacidad</a>

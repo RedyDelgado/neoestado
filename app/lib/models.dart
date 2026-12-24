@@ -4,7 +4,7 @@ DateTime? _date(dynamic v) => v == null || v == '' ? null : DateTime.tryParse(v.
 
 class Preferences {
   bool purchasesEnabled;
-  bool uniq;
+  final bool uniq; // la activa el administrador; aquí solo se muestra
   List<String> keywords;
   List<String> regions;
   List<String> entities;
@@ -42,11 +42,21 @@ class Preferences {
   }
 
   Map<String, dynamic> toJson() => {
-        'purchases': {'enabled': purchasesEnabled, 'uniq': uniq, 'keywords': keywords, 'regions': regions, 'entities': entities},
+        'purchases': {'enabled': purchasesEnabled, 'keywords': keywords, 'regions': regions, 'entities': entities},
         'jobs': {'enabled': jobsEnabled, 'keywords': jobKeywords, 'regions': jobRegions, 'min_salary': minSalary},
       };
 
-  Preferences copy() => Preferences.fromJson(toJson());
+  Preferences copy() => Preferences(
+        purchasesEnabled: purchasesEnabled,
+        uniq: uniq,
+        keywords: [...keywords],
+        regions: [...regions],
+        entities: [...entities],
+        jobsEnabled: jobsEnabled,
+        jobKeywords: [...jobKeywords],
+        jobRegions: [...jobRegions],
+        minSalary: minSalary,
+      );
 }
 
 class Account {
