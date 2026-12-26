@@ -28,14 +28,15 @@ El APK queda en `build\app\outputs\flutter-apk\app-release.apk`.
 | `GOOGLE_IOS_CLIENT_ID` | ID de cliente OAuth tipo **iOS** (solo iPhone) |
 | `WHATSAPP` | Número para el botón «Renovar por WhatsApp» (con 51, sin +) |
 
-**Certificado del VPS:** el panel en `https://IP:8443` usa el certificado propio de Caddy. Copia su CA raíz a
-`assets/ca.pem` antes de compilar:
+**Certificados:** `assets/ca.pem` lleva las raíces públicas de Let's Encrypt (ISRG X1 y X2) y de Google (GTS R1 y R4), que firman
+`neoestado.com` y Android 7.0 no trae: no las quites o la app deja de conectar ahí. Si el panel va en `https://IP:8443`, con el
+certificado propio de Caddy, **agrega** su CA raíz al archivo antes de compilar:
 
 ```bash
 docker exec neoestado-web cat /data/caddy/pki/authorities/local/root.crt
 ```
 
-Con un dominio y certificado de Let's Encrypt no hace falta (deja `assets/ca.pem` vacío).
+Con un dominio y certificado público no hace falta agregar nada.
 
 ## Ingreso con Google (el principal; si se compila sin su ID solo queda el código por correo)
 

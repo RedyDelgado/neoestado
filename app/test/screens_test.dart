@@ -99,7 +99,7 @@ void main() {
     late List<(bool, String?)> calls;
     late int entered;
 
-    Future<void> open(WidgetTester tester, {required bool exists, String? idToken = 'tok'}) async {
+    Future<void> open(WidgetTester tester, {required bool exists, String? idToken = 'tok', bool trial = true}) async {
       calls = [];
       entered = 0;
       tester.view.physicalSize = const Size(320, 1400);
@@ -114,6 +114,8 @@ void main() {
             calls.add((register, name));
             if (!exists && !register) throw ApiException('No está registrado.', 404, {'can_register': true});
             return Account.fromJson({
+              'trial': trial,
+              'days_left': 15,
               'preferences': {
                 'purchases': {'enabled': false},
                 'jobs': {'enabled': false},
@@ -143,9 +145,27 @@ void main() {
       expect(find.text('Luz Quispe'), findsOneWidget);
       expect(find.text('luz@gmail.com'), findsOneWidget);
       await tester.tap(find.text('Crear mi cuenta'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.textContaining('15 días gratis para probar'), findsOneWidget); // el regalo se cuenta al crearla
+      expect(entered, 0);
+      await tester.tap(find.text('Empezar'));
       await tester.pumpAndSettle();
       expect(entered, 1);
       expect(calls, [(false, null), (true, 'Luz Quispe')]);
+    });
+
+    testWidgets('sin prueba gratis no sale el mensaje del regalo', (tester) async {
+      await open(tester, exists: false, trial: false);
+      await tester.tap(find.text('Crear mi cuenta'));
+      await tester.pumpAndSettle();
+      expect(find.text('Empezar'), findsNothing);
+      expect(entered, 1);
+    });
+
+    testWidgets('el botón dice solo «Crear cuenta»', (tester) async {
+      await open(tester, exists: true, idToken: null);
+      expect(find.text('Crear cuenta'), findsOneWidget);
     });
 
     testWidgets('si cancela no se crea nada', (tester) async {

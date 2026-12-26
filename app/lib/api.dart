@@ -37,8 +37,8 @@ class Api {
   http.Client? _client;
   String? _token;
 
-  /// Si el panel usa el certificado propio de Caddy (https://IP:8443), su CA raíz va en assets/ca.pem
-  /// y solo se confía en ella además de las del sistema.
+  /// Además de las raíces del sistema se confía en las de assets/ca.pem: las públicas de Let's Encrypt y Google, que
+  /// firman neoestado.com (vía Cloudflare) y Android 7.0 no trae, y la CA propia de Caddy (https://IP:8443).
   Future<http.Client> _http() async {
     if (_client != null) return _client!;
     final context = SecurityContext(withTrustedRoots: true);
@@ -46,7 +46,7 @@ class Api {
       final pem = await rootBundle.load('assets/ca.pem');
       if (pem.lengthInBytes > 64) context.setTrustedCertificatesBytes(pem.buffer.asUint8List());
     } catch (_) {
-      // sin CA propia: solo las del sistema (un dominio con Let's Encrypt no necesita nada)
+      // sin el archivo: solo las raíces del sistema
     }
     final io = HttpClient(context: context)..connectionTimeout = const Duration(seconds: 20);
     return _client = IOClient(io);
