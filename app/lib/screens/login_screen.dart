@@ -97,7 +97,9 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _verify() => _run(() async {
     final code = _code.text.trim();
     if (code.length != 6) throw ApiException('El código tiene 6 dígitos.', 0);
-    widget.onLoggedIn(await Api.instance.verifyCode(_email.text.trim(), code));
+    final account = await Api.instance.verifyCode(_email.text.trim(), code);
+    if (_registering) await _welcome(account);
+    widget.onLoggedIn(account);
   });
 
   /// La cuenta de Google del celular: de ahí salen el correo y el nombre, sin escribir nada.
@@ -131,7 +133,10 @@ class _LoginScreenState extends State<LoginScreen> {
     } on ApiException catch (e) {
       if (!e.canRegister) rethrow;
       // se confirma antes de crear: quien ya paga con otro correo no se hace una segunda cuenta sin querer
-      if (await _confirmNew(user)) widget.onLoggedIn(await login(idToken, register: true, name: user.name));
+      if (!await _confirmNew(user)) return;
+      final account = await login(idToken, register: true, name: user.name);
+      await _welcome(account);
+      widget.onLoggedIn(account);
     }
   });
 
@@ -167,6 +172,25 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
     return yes == true;
+  }
+
+  /// Al crear la cuenta se le cuenta el regalo una vez. Quien ya pagaba y tocó «Crear cuenta» no lo ve.
+  Future<void> _welcome(Account account) async {
+    final days = account.daysLeft ?? 0;
+    if (!mounted || !account.trial || days < 1) return;
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: const Icon(Icons.card_giftcard, size: 40, color: Marca.v800),
+        title: const Text('¡Tu cuenta está lista!', textAlign: TextAlign.center),
+        content: Text(
+          'Tienes ${days == 1 ? '1 día' : '$days días'} gratis para probar NEOESTADO, sin pedirte ningún medio de pago.',
+          textAlign: TextAlign.center,
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Empezar'))],
+      ),
+    );
   }
 
   List<Widget> _googleFirst(BuildContext context) {
@@ -342,7 +366,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               foregroundColor: Marca.v800,
                             ),
                             child: Text(
-                              _registering ? 'Ya tengo cuenta' : 'Crear cuenta · ${Config.trialDays} días gratis',
+                              _registering ? 'Ya tengo cuenta' : 'Crear cuenta',
                               textAlign: TextAlign.center,
                             ),
                           ),
