@@ -49,12 +49,14 @@ Future<void> openUrl(BuildContext context, String? url) async {
 
 /// Fuentes oficiales de lo que muestra la app. Google Play exige enlaces visibles y funcionales a cada fuente
 /// del Estado y el aviso de que NEOESTADO no es una entidad pública (política de afirmaciones engañosas).
+/// Son las páginas de gob.pe que presentan cada portal, porque abren también desde el extranjero: los portales rechazan
+/// muchas conexiones de fuera del Perú, la causa más probable del rechazo de la 1.5.0. Cada aviso sí enlaza a su publicación original.
 /// Deben estar TODAS: si el bot suma un portal, agrégalo aquí, en la web (app/download) y en la ficha de Play Store.
 const fuentesOficiales = <(String, String)>[
-  ('SEACE · Oportunidades de negocio (OECE)', 'https://prod4.seace.gob.pe/openegocio/'),
-  ('SEACE · Contrataciones menores (OECE)', 'https://prod6.seace.gob.pe/buscador-publico/contrataciones'),
-  ('Empleos Perú (MTPE)', 'https://mtpe-candidatos.empleosperu.gob.pe/search-jobs'),
-  ('Talento Perú (SERVIR)', 'https://app.servir.gob.pe/DifusionOfertasExterno/faces/consultas/ofertas_laborales.xhtml'),
+  ('SEACE · Oportunidades de negocio (OECE)', 'https://www.gob.pe/703-acceder-a-oportunidades-de-negocio-con-el-estado'),
+  ('SEACE · Contrataciones menores (OECE)', 'https://www.gob.pe/7505-consultar-los-buscadores-publicos-del-sistema-electronico-de-contrataciones-del-estado-seace'),
+  ('Empleos Perú (MTPE)', 'https://www.gob.pe/23475-buscar-trabajo-en-el-portal-empleos-peru'),
+  ('Talento Perú (SERVIR)', 'https://www.gob.pe/talentoperu'),
 ];
 
 /// Fuente que solo se cita a quien el administrador se la activó en el panel: no la pongas en el ingreso, la web ni la ficha.
@@ -64,7 +66,10 @@ const avisoNoEsEstado = 'NEOESTADO es una app privada e independiente: no es una
     'ningún organismo público ni está autorizada por el OECE, el MTPE ni SERVIR. La información proviene de sus '
     'portales oficiales; confirma siempre bases y plazos en la publicación original.';
 
-/// Lista de enlaces a las fuentes oficiales, cada uno abre el portal del Estado.
+const avisoSoloPeru = 'Estos enlaces abren la página oficial de cada fuente. Cada aviso abre su publicación original en el '
+    'portal de la entidad; algunos de esos portales no abren desde fuera del Perú.';
+
+/// Lista de enlaces a las fuentes oficiales (gob.pe) y la aclaración de que los portales pueden no abrir fuera del Perú.
 class FuentesOficiales extends StatelessWidget {
   final bool uniq;
   const FuentesOficiales({super.key, this.uniq = false});
@@ -91,6 +96,8 @@ class FuentesOficiales extends StatelessWidget {
               ),
             ),
           ),
+        const SizedBox(height: 4),
+        Text(avisoSoloPeru, style: t.bodySmall?.copyWith(color: Marca.suave)),
       ],
     );
   }
