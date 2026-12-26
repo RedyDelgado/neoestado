@@ -10,7 +10,11 @@ class AppDownloadTest extends TestCase
     {
         config(['panel.app.apk_path' => sys_get_temp_dir().'/no-existe-'.uniqid().'.apk']);
 
-        $this->get('/app')->assertOk()->assertSee('muy pronto');
+        $this->get('/app')->assertOk()->assertSee('muy pronto')
+            // Google Play: fuentes que abren desde cualquier país, no los portales que bloquean el extranjero
+            ->assertSee('https://www.gob.pe/703-')->assertSee('https://www.gob.pe/7505-')
+            ->assertSee('https://www.gob.pe/23475-')->assertSee('https://www.gob.pe/talentoperu')
+            ->assertDontSee('.seace.gob.pe')->assertDontSee('.empleosperu.gob.pe')->assertDontSee('app.servir.gob.pe');
         $this->get('/app/NEOESTADO.apk')->assertNotFound();
     }
 

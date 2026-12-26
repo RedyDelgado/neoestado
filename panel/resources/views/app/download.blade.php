@@ -29,10 +29,12 @@
         <p class="mt-3 text-xs text-slate-500">NEOESTADO es un servicio privado e independiente: no es una entidad del Estado ni representa a ningún organismo público. Revisa siempre las bases y plazos en el portal oficial antes de cotizar o postular.</p>
         <p class="mt-3 text-xs font-semibold text-slate-600">Fuentes oficiales</p>
         <ul class="mt-1 space-y-1 text-xs text-slate-500">
-            <li>SEACE (OECE): <a class="text-marca-700 underline" href="https://prod4.seace.gob.pe/openegocio/" rel="noopener" target="_blank">prod4.seace.gob.pe/openegocio</a> · <a class="text-marca-700 underline" href="https://prod6.seace.gob.pe/buscador-publico/contrataciones" rel="noopener" target="_blank">contrataciones menores</a></li>
-            <li>Empleos Perú (MTPE): <a class="text-marca-700 underline" href="https://mtpe-candidatos.empleosperu.gob.pe/search-jobs" rel="noopener" target="_blank">mtpe-candidatos.empleosperu.gob.pe</a></li>
-            <li>Talento Perú (SERVIR): <a class="text-marca-700 underline" href="https://app.servir.gob.pe/DifusionOfertasExterno/faces/consultas/ofertas_laborales.xhtml" rel="noopener" target="_blank">app.servir.gob.pe</a></li>
+            <li>SEACE, oportunidades de negocio (OECE): <a class="break-words text-marca-700 underline" href="https://www.gob.pe/703-acceder-a-oportunidades-de-negocio-con-el-estado" rel="noopener" target="_blank">gob.pe/703-acceder-a-oportunidades-de-negocio-con-el-estado</a></li>
+            <li>SEACE, contrataciones menores (OECE): <a class="break-words text-marca-700 underline" href="https://www.gob.pe/7505-consultar-los-buscadores-publicos-del-sistema-electronico-de-contrataciones-del-estado-seace" rel="noopener" target="_blank">gob.pe/7505-consultar-los-buscadores-publicos-del-seace</a></li>
+            <li>Empleos Perú (MTPE): <a class="break-words text-marca-700 underline" href="https://www.gob.pe/23475-buscar-trabajo-en-el-portal-empleos-peru" rel="noopener" target="_blank">gob.pe/23475-buscar-trabajo-en-el-portal-empleos-peru</a></li>
+            <li>Talento Perú (SERVIR): <a class="break-words text-marca-700 underline" href="https://www.gob.pe/talentoperu" rel="noopener" target="_blank">gob.pe/talentoperu</a></li>
         </ul>
+        <p class="mt-2 text-xs text-slate-500">En la app, cada aviso abre su publicación original en el portal de la entidad. Algunos de esos portales no abren desde fuera del Perú.</p>
     </div>
 
     <div class="mx-auto mt-4 max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">

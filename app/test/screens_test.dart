@@ -48,9 +48,12 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const MaterialApp(home: AboutScreen()));
-    for (final portal in ['prod4.seace.gob.pe', 'prod6.seace.gob.pe', 'mtpe-candidatos.empleosperu.gob.pe', 'app.servir.gob.pe']) {
+    for (final portal in ['gob.pe/703-', 'gob.pe/7505-', 'gob.pe/23475-', 'gob.pe/talentoperu']) {
       expect(find.textContaining(portal, findRichText: true), findsOneWidget, reason: portal);
     }
+    // los portales que bloquean conexiones del extranjero no van como fuente: el revisor de Google no puede abrirlos
+    expect(find.textContaining(RegExp(r'seace\.gob\.pe|empleosperu\.gob\.pe|servir\.gob\.pe'), findRichText: true), findsNothing);
+    expect(find.text(avisoSoloPeru), findsOneWidget);
   });
 
   testWidgets('la UNIQ solo se nombra a quien el administrador autoriza', (tester) async {

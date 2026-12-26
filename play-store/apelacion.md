@@ -1,46 +1,53 @@
-# Apelación ante Google Play (por si rechazan la 1.4.1)
+# Apelación ante Google Play (por si rechazan la 1.5.1)
 
-Usar solo si Google vuelve a rechazar NEOESTADO (`pe.neoestado.app`) por «Misleading Claims / Insufficient Sources Provided». Se envía desde el correo del rechazo → *Submit an appeal*, o en Play Console →
+Primero se corrige y se envía la 1.5.1; esto es solo por si Google vuelve a rechazar NEOESTADO (`pe.neoestado.app`) por «Misleading
+Claims» (fuentes insuficientes o enlaces que no abren). Se envía desde el correo del rechazo → *Submit an appeal*, o en Play Console →
 *Estado según las políticas* → el problema → *Apelar*. Google responde en hasta 7 días.
 
-Antes de apelar, revisa que todo lo que dice la apelación siga siendo cierto: abre cada enlace y mira la app 1.4.1.
-Desde la versión siguiente la lista de fuentes ya no está en el ingreso: se abre con «¿Qué es NEOESTADO? / Fuentes oficiales».
+Antes de apelar, revisa que todo lo que dice siga siendo cierto: abre cada enlace desde el Perú y desde fuera, y mira la app 1.5.1,
+la ficha publicada y `https://neoestado.com/app`.
 
 ## Texto (en inglés, el idioma que revisa Google)
 
 ```
-App: NEOESTADO (pe.neoestado.app) – version 1.4.1 (version code 8), closed testing track "Alpha".
+App: NEOESTADO (pe.neoestado.app) – version 1.5.1 (version code 10), closed testing track "Alpha".
 
 We believe this version complies with the Misleading Claims policy for apps that provide government information.
 NEOESTADO is a private, independent app. It is not a government entity, does not represent any public body, and is
-not affiliated with or authorized by OECE, MTPE, SERVIR or UNIQ. It does not facilitate government services: it only
+not affiliated with or authorized by OECE, MTPE or SERVIR. It does not facilitate government services: it only
 shows public procurement notices and public job offers, and links users to the official portal.
 
-1. Official sources in the store description (first lines of the full description, es-419). This is the complete
-   list; the app uses no other source:
-   1) SEACE business opportunities (OECE): https://prod4.seace.gob.pe/openegocio/
-   2) SEACE minor contracts (OECE): https://prod6.seace.gob.pe/buscador-publico/contrataciones
-   3) Online quotations of UNIQ, a public university: https://cotizaciones.uniq.edu.pe/cotizaciones/ver_cotizaciones
-   4) Empleos Perú (Ministry of Labour, MTPE): https://mtpe-candidatos.empleosperu.gob.pe/search-jobs
-   5) Talento Perú (SERVIR): https://app.servir.gob.pe/DifusionOfertasExterno/faces/consultas/ofertas_laborales.xhtml
+1. Official sources in the store description (first lines of the full description, es-419). Each link is the page of the
+   portal on gob.pe, the Peruvian government's official website:
+   1) SEACE business opportunities (OECE): https://www.gob.pe/703-acceder-a-oportunidades-de-negocio-con-el-estado
+   2) SEACE minor contracts (OECE): https://www.gob.pe/7505-consultar-los-buscadores-publicos-del-sistema-electronico-de-contrataciones-del-estado-seace
+   3) Empleos Perú (Ministry of Labour, MTPE): https://www.gob.pe/23475-buscar-trabajo-en-el-portal-empleos-peru
+   4) Talento Perú (SERVIR): https://www.gob.pe/talentoperu
+   A few accounts that the administrator enables one by one also receive quotations from one more public institution;
+   those users see that source named and linked in the same list inside the app.
 
-2. Disclaimer: the description starts with "AVISO: NEOESTADO es una app privada e independiente. NO es una entidad
-   del Estado, NO representa a ningún organismo público y no está afiliada ni autorizada por el OECE, el MTPE,
-   SERVIR ni la UNIQ." (Notice: NEOESTADO is a private, independent app. It is NOT a government entity, does NOT represent any
-   public body and is not affiliated with or authorized by OECE, MTPE, SERVIR or UNIQ.)
+2. Why the earlier links did not open: version 1.5.0 was rejected because a source link was not accessible. Those links
+   pointed directly to the government portals (seace.gob.pe, empleosperu.gob.pe and servir.gob.pe). They work from Peru,
+   but in our tests on December 25, 2026 from other countries they often returned HTTP 403 or timed out. We do not
+   control those portals, so we replaced the links with the gob.pe pages above, which returned HTTP 200 in our
+   tests from Peru and from several other countries. Individual notices still open the original publication on the
+   entity's portal, so they may need a Peruvian IP address; the description and the app say so.
 
-3. Inside the app (version 1.4.1):
-   - The login screen shows the same disclaimer and a tappable "Fuentes oficiales" (official sources) list with the
-     URLs above.
+3. Disclaimer: the description starts with "AVISO: NEOESTADO es una app privada e independiente. NO es una entidad
+   del Estado, NO representa a ningún organismo público y no está afiliada ni autorizada por el OECE, el MTPE ni
+   SERVIR." (Notice: NEOESTADO is a private, independent app. It is NOT a government entity, does NOT represent any
+   public body and is not affiliated with or authorized by OECE, MTPE or SERVIR.)
+
+4. Inside the app (version 1.5.1):
+   - The login screen links to "¿Qué es NEOESTADO? / Fuentes oficiales" (official sources), which has a "No somos el
+     Estado" (we are not the government) section and the tappable list of URLs above.
    - The same disclaimer and list appear below the results.
-   - "Acerca de NEOESTADO" (About) has a "No somos el Estado" (we are not the government) section and the same
-     tappable official sources.
-   - Every notice in the feed names its source and opens the official portal when tapped.
+   - Every notice in the feed names its source and opens the original publication when tapped.
 
-4. Public pages: https://neoestado.com/app (also lists the official sources), privacy policy
+5. Public pages: https://neoestado.com/app (also lists the official sources), privacy policy
    https://neoestado.com/privacidad and terms https://neoestado.com/terminos.
 
-Please review the updated listing and version 1.4.1. If any further change is required, please tell us exactly
+Please review the updated listing and version 1.5.1. If any further change is required, please tell us exactly
 which element is still missing and we will fix it right away.
 Contact: soporte@neoestado.com
 ```

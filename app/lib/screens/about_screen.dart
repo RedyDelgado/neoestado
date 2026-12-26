@@ -54,7 +54,7 @@ class AboutScreen extends StatelessWidget {
           _Bloque(
             icono: Icons.public,
             titulo: 'Fuentes oficiales',
-            texto: 'Toda la información de la app sale de estos portales. Toca uno para abrirlo:',
+            texto: 'Toda la información de la app sale de estos portales oficiales. Toca uno para ver su página oficial:',
             extra: FuentesOficiales(uniq: uniq),
           ),
           OutlinedButton.icon(
