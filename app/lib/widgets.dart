@@ -21,10 +21,17 @@ class Brand extends StatelessWidget {
         child: Image.asset('assets/logo_cabeza.png', height: size * 1.9, width: size * 1.9),
       ),
       const SizedBox(width: 10),
-      Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        Text('NEOESTADO', style: TextStyle(fontSize: size, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: Marca.v800, height: 1.1)),
-        if (subtitle != null) Text(subtitle!, style: const TextStyle(fontSize: 12, color: Marca.suave, fontWeight: FontWeight.w400)),
-      ]),
+      // en celulares angostos o con letra grande se achica para no meterse debajo de los botones
+      Flexible(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text('NEOESTADO', style: TextStyle(fontSize: size, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: Marca.v800, height: 1.1)),
+            if (subtitle != null) Text(subtitle!, style: const TextStyle(fontSize: 12, color: Marca.suave, fontWeight: FontWeight.w400)),
+          ]),
+        ),
+      ),
     ]);
   }
 }

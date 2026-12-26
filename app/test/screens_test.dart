@@ -27,6 +27,27 @@ void main() {
     ));
   }
 
+  testWidgets('el encabezado entra junto a los tres botones en un celular angosto y con letra grande', (tester) async {
+    for (final (width, text) in [(320.0, 1.0), (360.0, 1.0), (360.0, 1.5)]) {
+      tester.view.physicalSize = Size(width, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(size: Size(width, 640), textScaler: TextScaler.linear(text)),
+          child: Scaffold(
+            appBar: AppBar(centerTitle: false, title: const Brand(subtitle: 'Compras públicas y empleo'), actions: [
+              for (final i in [Icons.refresh, Icons.tune, Icons.more_vert]) IconButton(onPressed: () {}, icon: Icon(i)),
+            ]),
+          ),
+        ),
+      ));
+      expect(tester.takeException(), isNull, reason: '$width x$text');
+      expect(tester.getRect(find.text('Compras públicas y empleo')).right,
+          lessThanOrEqualTo(tester.getRect(find.byIcon(Icons.refresh)).left), reason: '$width x$text');
+    }
+  });
+
   testWidgets('el monto usa coma para los miles, como los sueldos', (tester) async {
     await card(tester, {'id': 'm-1', 'titulo': 'Cemento', 'monto': 1234567}, job: false);
     expect(find.text('S/ 1,234,567'), findsOneWidget);
