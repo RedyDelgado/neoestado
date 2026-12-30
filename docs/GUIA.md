@@ -2,7 +2,9 @@
 
 # Monitor de Contrataciones Públicas
 
-Todos los días a las 08:00 (hora de Lima) envía **un informe** por correo, con este orden:
+Todos los días a las 08:00 (hora de Lima) envía **un informe** por correo. Si la PC recolectora todavía no subió la
+descarga del día, el informe queda pendiente y sale solo unos minutos después de que llegue, a la hora que sea; si a las
+23:00 no llegó, sale con la última. Lleva este orden:
 
 1. **Resumen ejecutivo**: coincidencias, nuevas, por cerrar (2 días o menos) y cotizaciones UNIQ
    activas, más una frase que lo resume.

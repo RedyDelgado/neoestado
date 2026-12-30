@@ -651,6 +651,71 @@ assert bot.listos_para_enviar([perfil_a], paquete, estado_p, hora) == [perfil_a]
 otro = dict(perfil_a, clave="nuevo-2", palabras=["arena"])
 assert bot.listos_para_enviar([otro], paquete, estado_p, hora) == [] and "nuevo-2" in estado_p["pendientes_desde"]
 assert bot.listos_para_enviar([otro], paquete, estado_p, hora.replace(hour=8)) == [otro]
+# Informe diario: sin la descarga de la PC queda pendiente todo el día y sale una sola vez, en cuanto llega.
+class Reloj(datetime):
+    fijo = None
+
+    @classmethod
+    def now(cls, tz=None):
+        return cls.fijo
+
+
+def correr(cuando, generado, *argumentos, espera=0):
+    """Una vuelta del bot a esa hora, con la última descarga hecha en `generado`. Devuelve los perfiles con correo."""
+    Reloj.fijo, enviados_d[:] = cuando, []
+    bot.descarga.bajar = lambda: dict(paquete, generado=generado.isoformat())
+    sys.argv = ["bot.py", *argumentos]
+    assert bot.main() == espera
+    return list(enviados_d)
+
+
+import sys
+enviados_d, avisos_d, panel_caido = [], [], [False]
+guardado = {n: getattr(bot, n) for n in ("datetime", "ESTADO", "cargar_env", "configurar_log", "cargar_perfiles", "generar",
+                                         "enviar", "publicar_en_app", "informar_envio", "tomar_cerrojo", "destinatarios_de_alerta")}
+bajar_real, argv_real = bot.descarga.bajar, sys.argv
+perfil_d = dict(perfil_a, correos=["a@x.com"], empleos=False, legacy=False)
+
+
+def perfiles_falsos(pendientes=False):
+    if panel_caido[0]:
+        raise bot.PanelCaido("caído")
+    return [] if pendientes else [perfil_d]
+
+
+bot.datetime, bot.ESTADO = Reloj, Path(tempfile.mkdtemp()) / "estado.json"
+bot.cargar_env = bot.configurar_log = lambda: None
+bot.cargar_perfiles, bot.tomar_cerrojo = perfiles_falsos, lambda esperar=0: True
+bot.generar = lambda *a: ("Informe", "t", "<p>h</p>", None, set(), False, set(), False, "tg", {})
+bot.enviar = lambda asunto, *a: (enviados_d if asunto == "Informe" else avisos_d).append(asunto)
+bot.publicar_en_app = bot.informar_envio = lambda *a: None
+bot.destinatarios_de_alerta = lambda perfiles: ["admin@x.com"]
+os.environ.update(PANEL_URL="http://panel:8000", PANEL_TOKEN="tok")
+try:
+    dia = lambda h, m=0: datetime(2026, 12, 30, h, m, tzinfo=uniq.LIMA)
+    anoche = datetime(2026, 12, 29, 21, 0, tzinfo=uniq.LIMA)
+    assert correr(dia(8), dia(7, 40)) == ["Informe"] and correr(dia(8, 5), dia(7, 40), "--pendientes") == []   # a tiempo
+    assert correr(dia(8), anoche) == [] and correr(dia(9, 35), anoche, "--pendientes") == []                   # sigue esperando
+    assert correr(dia(12), dia(11, 58), "--solo-app") == []                                                    # la app no lo da por enviado
+    panel_caido[0] = True
+    assert correr(dia(14), dia(13, 58), "--pendientes") == []                                                  # panel caído: se reintenta
+    panel_caido[0] = False
+    assert avisos_d == [] and correr(dia(14, 5), dia(13, 58), "--pendientes") == ["Informe"]                   # llegó: sale
+    assert correr(dia(14, 10), dia(13, 58), "--pendientes") == [] and avisos_d == []                           # y no se repite
+    assert correr(dia(8), anoche) == [] and correr(dia(22, 55), anoche, "--pendientes") == []
+    assert correr(dia(23), anoche, "--pendientes") == ["Informe"] and len(avisos_d) == 1                       # fin del día: con la última
+    assert correr(dia(23, 5), anoche, "--pendientes") == []
+    panel_caido[0], avisos_d[:] = True, []
+    assert correr(dia(8), dia(7, 40), espera=1) == [] and len(avisos_d) == 1                                   # panel caído a las 8: avisa…
+    panel_caido[0] = False
+    assert correr(dia(8, 5), dia(7, 40), "--pendientes") == ["Informe"]                                        # …y sale al volver
+    assert correr(dia(8), anoche) == [] and correr(dia(8, 5).replace(day=31), dia(8).replace(day=31), "--pendientes") == []  # lo de ayer no sale hoy
+finally:
+    for n, v in guardado.items():
+        setattr(bot, n, v)
+    bot.descarga.bajar, sys.argv = bajar_real, argv_real
+    os.environ.pop("PANEL_URL", None); os.environ.pop("PANEL_TOKEN", None)
+
 # SEACE: palabras clave y entidades filtran un solo listado nacional, y cada perfil recibe su copia
 s_sea = bot.sesion()
 s_sea.compartido["menores_pais"] = [{"id": "m-1", "titulo": "ADQUISICION DE CEMENTO PORTLAND"}, {"id": "m-2", "titulo": "SERVICIO DE LIMPIEZA"}]

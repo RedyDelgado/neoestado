@@ -706,45 +706,53 @@ def tomar_cerrojo(esperar=0):
             time.sleep(5)
 
 
-ESPERA_DESCARGA = 90 * 60  # el informe de la mañana espera hasta hora y media a que llegue la descarga de la PC
+HORA_LIMITE = 23  # el informe del día espera a la descarga de la PC hasta las 23:00 (Lima); después sale con la última
 VIEJA_MAX = timedelta(hours=48)  # sin descarga de hoy, el informe usa la última que haya si no pasa de 2 días
-SIN_DESCARGA = ("La descarga de la PC recolectora no llegó a tiempo (el SEACE y SERVIR bloquean la IP del VPS). "
+SIN_DESCARGA = ("La descarga de la PC recolectora no llegó en todo el día (el SEACE y SERVIR bloquean la IP del VPS). "
                 "Revisa que la PC esté encendida y la tarea «NEOESTADO recolector» activa.")
 
 
-def usar_descarga(s, estado, ahora, esperar=False):
-    """Carga en la sesión lo que el recolector (en el Perú) descargó y subió al panel. Con esperar=True (el informe
-    de la mañana) espera a que llegue una descarga reciente. Devuelve la descarga usada o None (se consulta en vivo)."""
+def usar_descarga(s, estado, ahora, ultima=False):
+    """Carga en la sesión lo que el recolector (en el Perú) descargó y subió al panel. Con ultima=True (se acabó el
+    día) acepta una que ya no es reciente. Devuelve la descarga usada o None (se consulta en vivo o se espera)."""
     if not (os.environ.get("PANEL_URL") and os.environ.get("PANEL_TOKEN")):
         return None
-    limite = time.monotonic() + (ESPERA_DESCARGA if esperar else 0)
-    while True:
-        try:
-            datos = descarga.bajar()
-        except Exception as e:
-            log.warning("No se pudo leer la descarga compartida del panel: %s", error_corto(e))
-            datos = None
-        if descarga.fresca(datos, datetime.now(uniq.LIMA)):
-            n = descarga.importar(s, datos, estado)
-            log.info("Se usa la descarga de %s hecha en %s (%d consultas)", f"{descarga.generado(datos):%d/%m %H:%M}",
-                     datos.get("origen", "?"), n)
-            return datos
-        if time.monotonic() >= limite:
-            if esperar and datos is not None and datetime.now(uniq.LIMA) - descarga.generado(datos) <= VIEJA_MAX:
-                # mejor la última descarga que consultar en vivo desde el VPS (bloqueado): el cliente recibe
-                # su informe completo con lo vigente, sin avisos de falla
-                n = descarga.importar(s, datos, estado)
-                log.warning("No llegó la descarga de hoy: se usa la del %s (%d consultas)",
-                            f"{descarga.generado(datos):%d/%m %H:%M}", n)
-                datos["vieja"] = True
-                return datos
-            if datos is not None:
-                log.warning("La última descarga es del %s: muy vieja; se consulta en vivo", f"{descarga.generado(datos):%d/%m %H:%M}")
-            else:
-                log.warning("No hay descarga compartida; se consulta en vivo")
-            return None
-        log.info("Esperando la descarga de la PC recolectora…")
-        time.sleep(300)
+    try:
+        datos = descarga.bajar()
+    except Exception as e:
+        log.warning("No se pudo leer la descarga compartida del panel: %s", error_corto(e))
+        return None
+    if datos is None:
+        log.warning("No hay descarga compartida")
+        return None
+    if descarga.fresca(datos, ahora):
+        n = descarga.importar(s, datos, estado)
+        log.info("Se usa la descarga de %s hecha en %s (%d consultas)", f"{descarga.generado(datos):%d/%m %H:%M}",
+                 datos.get("origen", "?"), n)
+        return datos
+    if ultima and ahora - descarga.generado(datos) <= VIEJA_MAX:
+        # mejor la última descarga que consultar en vivo desde el VPS (bloqueado): el cliente recibe
+        # su informe completo con lo vigente, sin avisos de falla
+        n = descarga.importar(s, datos, estado)
+        log.warning("No llegó la descarga de hoy: se usa la del %s (%d consultas)",
+                    f"{descarga.generado(datos):%d/%m %H:%M}", n)
+        datos["vieja"] = True
+        return datos
+    log.warning("La última descarga es del %s: muy vieja", f"{descarga.generado(datos):%d/%m %H:%M}")
+    return None
+
+
+def toca_diario(estado, ahora):
+    """¿El informe de hoy quedó esperando a la PC recolectora y ya puede salir? Lo mira --pendientes cada 5 minutos:
+    así no hay un proceso esperando horas (con el candado tomado) y el envío sobrevive a un reinicio del servidor."""
+    if estado.get("diario_pendiente") != f"{ahora:%Y-%m-%d}":
+        return False
+    if ahora.hour >= HORA_LIMITE:
+        return True
+    try:
+        return descarga.fresca(descarga.bajar(), ahora)
+    except Exception:
+        return False  # el panel no respondió: se vuelve a mirar en la próxima vuelta
 
 
 def mantener_despierta():
@@ -865,12 +873,20 @@ def main():
         fallos.append("El informe diario no salió: otra ejecución del bot no terminó en una hora.")
         avisar([])
         return 1
+    retomado = args.pendientes and toca_diario(cargar_estado(), ahora)
+    if retomado:  # llegó la descarga que el informe de hoy esperaba: esta vuelta es el envío diario
+        log.info("Sale el informe de hoy, que esperaba a la PC recolectora")
+        args.pendientes = False
     try:
         perfiles = cargar_perfiles(pendientes=args.pendientes)
     except PanelCaido as e:
         log.error("%s", e)
-        if args.pendientes or args.recolectar or args.solo_app:
+        if args.pendientes or args.recolectar or args.solo_app or retomado:
             return 0  # corren cada pocos minutos: la próxima vuelta lo reintenta, sin avisos repetidos
+        if not (args.perfil or sin_envio):  # el informe del día no se pierde: --pendientes lo saca cuando el panel vuelva
+            estado = cargar_estado()
+            estado["diario_pendiente"] = f"{ahora:%Y-%m-%d}"
+            guardar_estado(estado, ahora)
         fallos.append(str(e))
         avisar([])
         return 1
@@ -898,7 +914,15 @@ def main():
         estado = cargar_estado()
         s = sesion()
         diario = not (args.pendientes or args.perfil or args.solo_app or sin_envio)
-        usada = usar_descarga(s, estado, ahora, esperar=diario)
+        usada = usar_descarga(s, estado, ahora, ultima=diario and ahora.hour >= HORA_LIMITE)
+        if diario:
+            if usada is None and ahora.hour < HORA_LIMITE and os.environ.get("PANEL_URL") and os.environ.get("PANEL_TOKEN"):
+                estado["diario_pendiente"] = f"{ahora:%Y-%m-%d}"
+                guardar_estado(estado, ahora)
+                log.info("El informe de hoy queda pendiente: sale en cuanto llegue la descarga de la PC recolectora")
+                return 0
+            if estado.pop("diario_pendiente", None):  # antes de enviar: si algo falla a medias, nadie lo recibe dos veces
+                guardar_estado(estado, ahora)
         if args.pendientes:
             perfiles = listos_para_enviar(perfiles, usada, estado, ahora)
             guardar_estado(estado, ahora)
