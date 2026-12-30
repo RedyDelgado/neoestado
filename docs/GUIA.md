@@ -6,6 +6,8 @@ Todos los días a las 08:00 (hora de Lima) envía **un informe** por correo, con
 
 1. **Resumen ejecutivo**: coincidencias, nuevas, por cerrar (2 días o menos) y cotizaciones UNIQ
    activas, más una frase que lo resume.
+   Le sigue **Contrataciones menores (hasta 8 UIT)**: todas las que aún se pueden cotizar en lo que sigue el perfil, las que
+   cierran antes primero y con la palabra clave que coincide. No se repiten en las demás secciones.
 2. **Cotizaciones UNIQ activas**: todas, por fecha límite, cada una con el enlace a su TDR/EETT
    (el documento completo), marcando las que coinciden con tus palabras clave.
 3. **Entidades que sigues** (si defines `ENTIDADES`): todo lo que tienen abierto, sin filtrar por
