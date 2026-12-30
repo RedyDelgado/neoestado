@@ -1,6 +1,6 @@
-# Apelación ante Google Play (por si rechazan la 1.5.1)
+# Apelación ante Google Play (por si rechazan la ficha con las cuatro fuentes)
 
-Primero se corrige y se envía la 1.5.1; esto es solo por si Google vuelve a rechazar NEOESTADO (`pe.neoestado.app`) por «Misleading
+Primero se publica el panel sin la quinta fuente en la app y se envía la ficha corregida; esto es solo por si Google vuelve a rechazar NEOESTADO (`pe.neoestado.app`) por «Misleading
 Claims» (fuentes insuficientes o enlaces que no abren). Se envía desde el correo del rechazo → *Submit an appeal*, o en Play Console →
 *Estado según las políticas* → el problema → *Apelar*. Google responde en hasta 7 días.
 
@@ -23,8 +23,8 @@ shows public procurement notices and public job offers, and links users to the o
    2) SEACE minor contracts (OECE): https://www.gob.pe/7505-consultar-los-buscadores-publicos-del-sistema-electronico-de-contrataciones-del-estado-seace
    3) Empleos Perú (Ministry of Labour, MTPE): https://www.gob.pe/23475-buscar-trabajo-en-el-portal-empleos-peru
    4) Talento Perú (SERVIR): https://www.gob.pe/talentoperu
-   A few accounts that the administrator enables one by one also receive quotations from one more public institution;
-   those users see that source named and linked in the same list inside the app.
+   These are all the sources shown in the app. When version 1.5.1 was rejected ("Insufficient Sources Provided"), some accounts,
+   including the review account, also saw one more public institution that was not listed; it was removed for all accounts.
 
 2. Why the earlier links did not open: version 1.5.0 was rejected because a source link was not accessible. Those links
    pointed directly to the government portals (seace.gob.pe, empleosperu.gob.pe and servir.gob.pe). They work from Peru,

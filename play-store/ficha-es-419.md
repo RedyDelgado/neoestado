@@ -5,9 +5,10 @@ Empleos Perú y Talento Perú responden desde el Perú, pero dan error 403 o no 
 probable es que el revisor los abriera desde fuera. Por eso la ficha enlaza la página de **gob.pe** que presenta cada portal y
 nombra los portales sin su dirección. No vuelvas a poner aquí direcciones de `seace.gob.pe`, `empleosperu.gob.pe` ni `servir.gob.pe`.
 
-La ficha lista las fuentes que ven todas las cuentas; las que el administrador habilita cuenta por cuenta se citan
-dentro de la app a quien las tiene, y la nota para el revisor lo avisa. Si el bot suma un portal, agrégalo aquí, en `app/lib/widgets.dart` y en la web antes de publicar.
-Pegar en Play Console → *Presencia en la tienda → Ficha principal*. Va con la 1.5.1 (10).
+La 1.5.1 fue rechazada (correo del 29/12/2026, «Insufficient Sources Provided»): la app mostraba a algunas cuentas, también a la del
+revisor, una fuente que la ficha no citaba. Desde entonces la app muestra a TODAS las cuentas solo estas cuatro fuentes. Antes de enviar
+esta ficha, el panel con ese cambio tiene que estar publicado. Si el bot suma un portal, agrégalo aquí, en `app/lib/widgets.dart` y en la web antes de publicar.
+Pegar en Play Console → *Presencia en la tienda → Ficha principal*. Sirve para la 1.5.1 (10): el cambio está en el servidor.
 Enlaces comprobados el 25/12/2026 desde el Perú y desde otros países (check-host.net): repite la prueba antes de enviar.
 Si la rechazan otra vez: [apelacion.md](apelacion.md).
 
@@ -31,7 +32,7 @@ App privada (no es del Estado): avisos de cotizaciones SEACE y empleo público
 AVISO: NEOESTADO es una app privada e independiente. NO es una entidad del Estado, NO representa a ningún organismo público y no está afiliada ni autorizada por el OECE, el MTPE ni SERVIR. Solo reúne información que esas entidades publican en sus portales oficiales.
 
 FUENTES OFICIALES DE LA INFORMACIÓN
-La información del Estado que muestra la app sale de portales oficiales como estos. Cada enlace abre la página del portal en gob.pe, la plataforma oficial del Estado peruano:
+La información del Estado que muestra la app sale de estos cuatro portales oficiales. Cada enlace abre la página del portal en gob.pe, la plataforma oficial del Estado peruano:
 
 1. SEACE, Oportunidades de negocio (licitaciones, concursos y subastas). Entidad: Organismo Especializado para las Contrataciones Públicas Eficientes, OECE.
 https://www.gob.pe/703-acceder-a-oportunidades-de-negocio-con-el-estado
@@ -83,12 +84,13 @@ It only aggregates public information. Official sources, linked in the descripti
 2. SEACE minor contracts (OECE): https://www.gob.pe/7505-consultar-los-buscadores-publicos-del-sistema-electronico-de-contrataciones-del-estado-seace
 3. Empleos Perú (MTPE, Ministry of Labour): https://www.gob.pe/23475-buscar-trabajo-en-el-portal-empleos-peru
 4. Talento Perú (SERVIR): https://www.gob.pe/talentoperu
-ABOUT THE PREVIOUS REJECTION ("source link not working"): the previous links pointed directly to the government portals
+ABOUT THE LAST REJECTION ("Insufficient Sources Provided"): some accounts, including the review account, also received quotations
+from one more public institution that was not listed in the description. We removed that source from the app for ALL accounts
+(server-side change, no new build needed). The app now shows only the four sources above, and the description lists all of them.
+ABOUT THE EARLIER REJECTION ("source link not working"): the previous links pointed directly to the government portals
 (seace.gob.pe, empleosperu.gob.pe, servir.gob.pe). They work from Peru, but in our tests from other countries they
 often returned HTTP 403 or timed out. We replaced them with the official page of each portal on gob.pe,
 the Peruvian government's official website, which opened in our tests from Peru and from several other countries.
-A few accounts that the administrator enables one by one also receive quotations from one more public institution; those
-users see that source named and linked in the same list inside the app.
 Every item in the feed names its source and opens the original notice on that entity's portal. If a notice does not load
 during review, it is because that portal may block connections from outside Peru; please try from a Peruvian IP address.
 To sign in with the review account: on the login screen tap "Usar otro correo", type the review email, tap "Recibir código" and enter the fixed 6-digit code.

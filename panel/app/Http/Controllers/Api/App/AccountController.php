@@ -34,7 +34,7 @@ class AccountController extends Controller
         return new AppAccountResource($subscriber);
     }
 
-    /** Lo último que encontró el bot, solo de lo que eligió (la UNIQ, si el administrador se la activó). Sin servicio vigente no hay resultados. */
+    /** Lo último que encontró el bot, solo de lo que eligió. La UNIQ nunca sale en la app: llega solo en el informe. Sin servicio vigente no hay resultados. */
     public function feed(Request $request): JsonResponse
     {
         $subscriber = $this->subscriber($request);
@@ -51,8 +51,7 @@ class AccountController extends Controller
 
         $subscriber->forceFill(['app_seen_at' => now()])->saveQuietly(); // para el módulo «Uso de la app» del panel
         $feed = $subscriber->appFeed;
-        $wantsUniq = $subscriber->include_uniq;
-        $keep = fn (array $items) => array_values(array_filter($items, fn ($item) => is_array($item) && ($wantsUniq || ! AppFeed::isUniq($item))));
+        $keep = fn (array $items) => array_values(array_filter($items, fn ($item) => is_array($item) && ! AppFeed::isUniq($item)));
 
         return response()->json([
             'generated_at' => $feed?->generated_at?->toIso8601String(),
