@@ -15,3 +15,7 @@ deploy/vps/.env.respaldo
 recolector.env
 /recolector-data/
 perfiles.ini.viejo
+
+# Solo en esta PC: videos, voces y fotos de publicidad, y ajustes de Claude
+/marketing/
+/.claude/
