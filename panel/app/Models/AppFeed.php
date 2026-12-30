@@ -21,7 +21,7 @@ class AppFeed extends Model
         return $this->belongsTo(Subscriber::class);
     }
 
-    /** Cotizaciones de la UNIQ (las de su portal y sus procesos en el SEACE): la app solo las muestra a quien el administrador se las activó. */
+    /** Cotizaciones de la UNIQ (las de su portal y sus procesos en el SEACE): la app no las muestra a nadie. */
     public static function isUniq(array $item): bool
     {
         $source = Str::upper(Str::ascii((string) ($item['fuente'] ?? '')));

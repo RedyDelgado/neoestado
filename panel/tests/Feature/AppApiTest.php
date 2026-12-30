@@ -222,11 +222,11 @@ class AppApiTest extends TestCase
         // con la UNIQ activada no necesita palabras, y la app no puede quitársela
         Sanctum::actingAs($subscriber->fresh(), ['app']);
         $uniqOnly['purchases']['uniq'] = false;
-        $this->putJson('/api/app/preferences', $uniqOnly)->assertOk()->assertJsonPath('data.preferences.purchases.uniq', true);
+        $this->putJson('/api/app/preferences', $uniqOnly)->assertOk()->assertJsonPath('data.preferences.purchases.uniq', false); // la app no se entera
         $this->assertTrue($subscriber->fresh()->include_uniq);
     }
 
-    public function test_feed_shows_the_uniq_only_to_who_has_it(): void
+    public function test_feed_never_shows_the_uniq(): void
     {
         $subscriber = $this->subscriber(['include_uniq' => false]);
         $post = fn () => $this->postJson('/api/bot/feed', [
@@ -253,7 +253,13 @@ class AppApiTest extends TestCase
         Sanctum::actingAs(User::factory()->create(), ['bot']);
         $post();
         Sanctum::actingAs($subscriber->fresh(), ['app']);
-        $this->getJson('/api/app/feed')->assertOk()->assertJsonCount(3, 'purchases');
+        $this->getJson('/api/app/feed')->assertOk()->assertJsonCount(1, 'purchases')->assertJsonPath('purchases.0.id', 'm-1');
+        $this->assertCount(1, AppFeed::sole()->purchases); // ni se guarda para la app
+
+        // lo guardado antes de este cambio tampoco sale
+        AppFeed::sole()->update(['purchases' => [['id' => 'u-1', 'fuente' => 'UNIQ', 'titulo' => 'Laptops', 'entidad' => 'UNIQ']]]);
+        Sanctum::actingAs($subscriber->fresh(), ['app']);
+        $this->getJson('/api/app/feed')->assertOk()->assertJsonCount(0, 'purchases');
 
         $subscriber->update(['paid_until' => today()->subDay()]);
         Sanctum::actingAs($subscriber->fresh(), ['app']);

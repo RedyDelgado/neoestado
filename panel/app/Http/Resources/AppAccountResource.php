@@ -39,7 +39,7 @@ class AppAccountResource extends JsonResource
                     'keywords' => $this->keywords ?? [],
                     'regions' => $this->regions ?? [],
                     'entities' => $this->entities ?? [],
-                    'uniq' => $this->include_uniq,
+                    'uniq' => false, // la UNIQ no existe para la app; la clave sigue por las versiones ya instaladas
                 ],
                 'jobs' => [
                     'enabled' => $this->wants_jobs,
