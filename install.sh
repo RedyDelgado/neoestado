@@ -35,7 +35,7 @@ Se va a hacer, y nada más:
   - crear el usuario de sistema '$USR' (sin sudo, shell nologin) si no existe
   - copiar el bot a $APP (propietario $USR, permisos 750; .env en 600)
   - crear $APP/venv e instalar requirements.txt DENTRO del venv
-  - poner la tarea diaria ($HORA_LIMA hora de Lima) en el crontab de '$USR'
+  - poner en el crontab de '$USR' la tarea diaria ($HORA_LIMA hora de Lima) y, si hay panel, las de pendientes y la app
 No se toca /var/www, Nginx/Apache, PHP, MySQL ni los crontab de root/www-data. No se abren puertos
 (el panel de suscriptores, admin.py, solo se enciende cuando tú lo pides y escucha únicamente en 127.0.0.1).
 EOF
@@ -53,7 +53,7 @@ echo "== 3. Archivos =="
 install -d -o "$USR" -g "$USR" -m 750 "$APP" "$APP/data" "$APP/logs"
 install -d -o "$USR" -g "$USR" -m 750 "$APP/assets"
 install -o "$USR" -g "$USR" -m 640 "$SRC"/assets/logo.png "$APP/assets/"
-install -o "$USR" -g "$USR" -m 640 "$SRC"/{bot.py,admin.py,admin.html,empleos.py,maestras.json,uniq.py,seace.py,informe.py,test_bot.py,requirements.txt,README.md,.env.example,perfiles.ini.example} "$APP/"
+install -o "$USR" -g "$USR" -m 640 "$SRC"/{bot.py,descarga.py,admin.py,admin.html,empleos.py,maestras.json,uniq.py,seace.py,informe.py,test_bot.py,requirements.txt,README.md,.env.example,perfiles.ini.example} "$APP/"
 if [[ ! -f $APP/.env ]]; then
   if [[ -f $SRC/.env ]]; then
     cp "$SRC/.env" "$APP/.env"
@@ -80,7 +80,17 @@ LINEA="$MIN $HORA * * * $APP/venv/bin/python $APP/bot.py >/dev/null 2>>$APP/logs
 # Cada 5 minutos revisa si el panel pidió enviar ya a alguien (primer pago, reactivación): sin pendientes termina en
 # un segundo y no consulta ningún portal. Solo se usa si el .env tiene PANEL_URL y PANEL_TOKEN.
 LINEA_PENDIENTES="*/5 * * * * $APP/venv/bin/python $APP/bot.py --pendientes >/dev/null 2>>$APP/logs/cron.err"
-{ crontab -u "$USR" -l 2>/dev/null | grep -vF "$APP/bot.py" || true; echo "$LINEA"; grep -q '^PANEL_URL=' "$APP/.env" && echo "$LINEA_PENDIENTES"; true; } | crontab -u "$USR" -
+# Cada 30 minutos (de 7 a 22, hora del servidor) actualiza la app y sus avisos con la última descarga de la PC recolectora.
+NOTA_APP="# la app y los avisos push se actualizan con cada descarga nueva de la PC recolectora"
+LINEA_APP="*/30 7-22 * * * $APP/venv/bin/python $APP/bot.py --solo-app >/dev/null 2>>$APP/logs/cron.err"
+# Se reescriben las líneas del bot; cualquier otra línea del crontab se conserva.
+{
+  crontab -u "$USR" -l 2>/dev/null | grep -vF -e "$APP/bot.py" -e "$NOTA_APP" || true
+  echo "$LINEA"
+  if grep -q '^PANEL_URL=' "$APP/.env"; then
+    printf '%s\n' "$LINEA_PENDIENTES" "$NOTA_APP" "$LINEA_APP"
+  fi
+} | crontab -u "$USR" -
 crontab -u "$USR" -l
 
 echo "== 6. Prueba --dry-run como $USR =="
