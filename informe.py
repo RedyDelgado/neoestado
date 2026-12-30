@@ -81,6 +81,7 @@ GLIFOS = {
 ICONOS = {
     "s_resumen": ("chart-column", C["navy"]),
     "s_coinc": ("search", C["navy"]),
+    "s_menores": ("file-text", C["navy"]),
     "s_entidades": ("building-2", C["navy"]),
     "s_regiones": ("map-pin", C["navy"]),
     "pin": ("map-pin", C["azul"]),
@@ -420,8 +421,9 @@ def detalle_proceso(x):
                                     f'S/ {x["monto"]:,.0f}' if x["monto"] else ""]))
 
 
-def fila_proceso(i, x, ahora):
-    return fila(i, recortar(oracion(x["titulo"]), 140), x["url"], etiquetas_proceso(x, ahora), detalle_proceso(x),
+def fila_proceso(i, x, ahora, coincide=None):
+    marcas = etiquetas_proceso(x, ahora) + (etiqueta(f"Coincide: {mostrar(coincide)}", "contorno") if coincide else "")
+    return fila(i, recortar(oracion(x["titulo"]), 140), x["url"], marcas, detalle_proceso(x),
                 *fecha_proceso(x, ahora), extra=enlace_bases(x), lugar=x.get("lugar"))
 
 
@@ -677,6 +679,18 @@ def html_fuentes(fuentes):
 
 # ------------------------------------------------------------------ informe
 
+MENOR = "Contratación menor"  # tipo que pone seace.py a las de hasta 8 UIT
+SIN_OTROS = "Sin procesos de selección abiertos en este momento."
+
+
+def apartar_menores(*secciones):
+    """Las contrataciones menores vencen en uno o dos días y se perdían entre cientos de licitaciones: van juntas en su
+    propia sección. Devuelve ([menores sin repetir, la que cierra antes primero], [cada sección sin ellas])."""
+    menores = {x["id"]: x for grupos in secciones for _, items in grupos for x in items if x["tipo"] == MENOR}
+    resto = [[(n, [x for x in items if x["tipo"] != MENOR]) for n, items in grupos] for grupos in secciones]
+    return sorted(menores.values(), key=lambda x: x["cierre"]), resto
+
+
 def construir_informe(ahora, palabras, convs, grupos, fuentes, seguidas=(), zonas=(), completo=True, con_uniq=True,
                       empleos=None, nota_empleo="", enlaces_empleo=None, enlace_telegram=None, enlace_app=None):
     """convs: cotizaciones UNIQ (None si la fuente falló). grupos: [(frase, [procesos])].
@@ -691,10 +705,12 @@ def construir_informe(ahora, palabras, convs, grupos, fuentes, seguidas=(), zona
     Devuelve (asunto, texto, html)."""
     if not con_uniq:
         convs = []
+    coincide = {x["id"]: frase for frase, items in reversed(list(grupos)) for x in items}
+    menores, (grupos, seguidas, zonas) = apartar_menores(grupos, seguidas, zonas)
     todos = [x for _, items in grupos for x in items]
     en_entidades = [x for _, items in seguidas for x in items]
     en_zonas = [x for _, items in zonas for x in items]
-    del_seace = todos + en_entidades + en_zonas
+    del_seace = menores + todos + en_entidades + en_zonas
     nuevos = sum(x["nuevo"] for x in del_seace)
     pronto = sum(1 for x in del_seace if x["cierre"] and x["abierta"] and dias_hasta(x["cierre"], ahora) <= DIAS_ALERTA)
     uniq_nuevas = [c for c in convs or [] if c["nueva"]]
@@ -706,17 +722,22 @@ def construir_informe(ahora, palabras, convs, grupos, fuentes, seguidas=(), zona
               + ("" if solo_empleos else " · " + (f"{plural(len(todos), 'coincidencia', 'coincidencias')} "
                                                   f"({sum(x['nuevo'] for x in todos)} nuevas)"
                                                   if palabras else plural(nuevos, "proceso nuevo", "procesos nuevos")))
+              + (f" · {plural(len(menores), 'contratación menor', 'contrataciones menores')}" if menores else "")
               + (f" · {plural(len(ofertas), 'oferta de empleo', 'ofertas de empleo')} ({ofertas_nuevas} nuevas)"
                  if empleos is not None else "")
               + (f" · UNIQ: {len(convs)} activas" if con_uniq and convs is not None else ""))
 
     partes = []
     if palabras and not todos:
-        partes.append("Hoy no hay procesos que coincidan con tus palabras clave.")
+        partes.append("Hoy no hay procesos de selección que coincidan con tus palabras clave.")
     elif palabras:
         partes.append(f"Hay {plural(len(todos), 'proceso que coincide', 'procesos que coinciden')} con tus palabras clave"
                       + (f"; {plural(sum(x['nuevo'] for x in todos), 'es nuevo', 'son nuevos')}"
                          if any(x["nuevo"] for x in todos) else "") + ".")
+    if menores:
+        partes.append(f"Hay {plural(len(menores), 'contratación menor', 'contrataciones menores')} (hasta 8 UIT) por cotizar.")
+    elif not solo_empleos and all(ok for nombre, ok, *_ in fuentes if nombre.startswith("SEACE")):  # si falló, no se afirma nada
+        partes.append("Hoy no hay contrataciones menores (hasta 8 UIT) por cotizar en lo que sigues.")
     for entidad, items in seguidas:
         partes.append(f"{nombre_propio(entidad)} tiene {plural(len(items), 'proceso abierto', 'procesos abiertos')}.")
     if zonas:
@@ -744,6 +765,7 @@ def construir_informe(ahora, palabras, convs, grupos, fuentes, seguidas=(), zona
     cuerpo += seccion(next(numero), "s_resumen", "Resumen ejecutivo")
     cifras = ([(len(todos), "Coincidencias", False)] if palabras else [])
     cifras += [(len(en_entidades) + len(en_zonas), "Entidades y regiones", False)] if (seguidas or zonas) else []
+    cifras += [(len(menores), "Menores a 8 UIT", False)] if menores else []
     por_cerrar = sum(1 for o in ofertas if o["cierre"] and dias_hasta(o["cierre"], ahora) <= DIAS_ALERTA)
     cifras += [(nuevos + ofertas_nuevas, "Nuevas", False), (pronto + por_cerrar, "Por cerrar", True)]
     cifras += [(len(convs or []), "UNIQ activas", False)] if con_uniq else []
@@ -751,12 +773,20 @@ def construir_informe(ahora, palabras, convs, grupos, fuentes, seguidas=(), zona
     cuerpo += indicadores(cifras)
     cuerpo += f'<p style="margin:14px 0 0;font-size:14px;line-height:22px;color:{C["cuerpo"]}">{h(frase)}</p>'
 
-    cuerpo += "<!--LARGO-->" + html_indice([("Palabras clave", [(mostrar(n), i) for n, i in grupos]),
+    cuerpo += "<!--LARGO-->" + html_indice([("Contrataciones menores", [("Hasta 8 UIT", menores)] if menores else []),
+                                            ("Palabras clave", [(mostrar(n), i) for n, i in grupos]),
                                             ("Entidades", [(nombre_propio(n), i) for n, i in seguidas]),
                                             ("Regiones (sin repetir lo anterior)", [(nombre_zona(n), i) for n, i in zonas]),
                                             ("Ofertas de empleo", empleos or [])])
 
-    # Primero lo corto y siempre importante (UNIQ y entidades); después lo que puede crecer mucho
+    # Las menores primero: son pocas y vencen en uno o dos días.
+    if menores:
+        cuerpo += seccion(next(numero), "s_menores", "Contrataciones menores (hasta 8 UIT)",
+                          "Todas las que todavía puedes cotizar en lo que sigues; las que cierran antes, primero.")
+        cuerpo += tabla([("Oportunidad", "left"), ("Cierre", "right")],
+                        "".join(fila_proceso(i, x, ahora, coincide.get(x["id"])) for i, x in enumerate(menores)))
+
+    # Después lo corto y siempre importante (UNIQ y entidades); después lo que puede crecer mucho
     # (coincidencias y regiones), así lo que Gmail llegara a cortar es lo menos urgente.
     if con_uniq:
         cuerpo += seccion(next(numero), "s_uniq", "Cotizaciones UNIQ activas", "Todas las convocatorias vigentes, por fecha límite.")
@@ -774,20 +804,20 @@ def construir_informe(ahora, palabras, convs, grupos, fuentes, seguidas=(), zona
 
     if seguidas:
         cuerpo += seccion(next(numero), "s_entidades", "Entidades que sigues",
-                          "Todo lo que tienen abierto (procedimientos y contrataciones menores), sin filtrar por palabra clave.")
-        vacio = "Sin procesos abiertos en este momento."
+                          "Todos los procesos de selección que tienen abiertos, sin filtrar por palabra clave.")
+        vacio = SIN_OTROS
         cuerpo += (html_grupos_completo(seguidas, ahora, nombre_propio, vacio) if completo else
                    html_grupos(seguidas, ahora, nombre_propio, vacio, cupo={"nuevas_breves": 30}, max_bytes=queda(0.30)))
 
     if palabras:
         cuerpo += seccion(next(numero), "s_coinc", "Coincidencias por palabra clave",
-                          "SEACE (contrataciones menores y procedimientos de selección con el registro abierto)"
+                          "SEACE (procedimientos de selección con el registro abierto)"
                           + (" solo en las regiones de este informe" if zonas else " de todo el país")
                           + (" y cotizaciones de la UNIQ" if con_uniq else "") + ". Ordenadas por fecha de cierre.")
         if completo:
-            cuerpo += html_grupos_completo(grupos, ahora, mostrar, "Sin coincidencias en este momento.", amplia=MUY_GENERAL)
+            cuerpo += html_grupos_completo(grupos, ahora, mostrar, SIN_OTROS, amplia=MUY_GENERAL)
         else:
-            cuerpo += html_grupos(grupos, ahora, mostrar, "Sin coincidencias en este momento.",
+            cuerpo += html_grupos(grupos, ahora, mostrar, SIN_OTROS,
                                   cupo={"completas": CUPO_COMPLETAS, "breves": CUPO_BREVES}, amplia=MUY_GENERAL,
                                   max_bytes=queda(0.45))
 
@@ -795,9 +825,9 @@ def construir_informe(ahora, palabras, convs, grupos, fuentes, seguidas=(), zona
     # buscado específicamente tiene que quedar arriba, en la parte que Gmail muestra sin hacer clic.
     if zonas:
         cuerpo += seccion(next(numero), "s_regiones", "Regiones que sigues",
-                          "Todo lo abierto en esas regiones y provincias (gobierno regional, municipalidades, redes de "
+                          "Todos los procesos de selección abiertos en esas regiones y provincias (gobierno regional, municipalidades, redes de "
                           "salud, UGEL, universidades...), que no esté ya en las secciones anteriores.")
-        vacio = "Sin procesos abiertos en este momento."
+        vacio = SIN_OTROS
         cuerpo += (html_grupos_completo(zonas, ahora, nombre_zona, vacio) if completo else
                    html_grupos(zonas, ahora, nombre_zona, vacio, cupo={"completas": 10, "nuevas_breves": 40, "breves": 15},
                                max_bytes=queda(0.80)))
@@ -810,7 +840,7 @@ def construir_informe(ahora, palabras, convs, grupos, fuentes, seguidas=(), zona
     cuerpo += html_fuentes(fuentes)
 
     cuerpo = cuerpo.replace("<!--LARGO-->", aviso_largo() if len(cuerpo.encode()) > LIMITE_HTML else "")
-    texto = texto_informe(ahora, palabras, convs, grupos, fuentes, frase, seguidas, zonas, completo, con_uniq, empleos)
+    texto = texto_informe(ahora, palabras, convs, grupos, fuentes, frase, seguidas, zonas, completo, con_uniq, empleos, menores)
     if enlace_telegram:
         texto += f"\n\nRecibe este resumen también por Telegram: {enlace_telegram}"
     if enlace_app:
@@ -854,7 +884,7 @@ def texto_empleos(grupos, ahora):
 
 
 def texto_informe(ahora, palabras, convs, grupos, fuentes, frase, seguidas=(), zonas=(), completo=True, con_uniq=True,
-                  empleos=None):
+                  empleos=None, menores=()):
     """Versión en texto plano (clientes sin HTML y vista previa del --dry-run)."""
     numero = iter(range(1, 10))
     lineas = ["MONITOR DE CONTRATACIONES PÚBLICAS", "Informe diario de oportunidades",
@@ -867,6 +897,8 @@ def texto_informe(ahora, palabras, convs, grupos, fuentes, frase, seguidas=(), z
     if seguidas:
         lineas.append(f"Entidades: {', '.join(nombre_propio(e) for e, _ in seguidas)}")
     lineas += ["", f"{next(numero)}. RESUMEN EJECUTIVO", frase]
+    if menores:
+        lineas += ["", f"{next(numero)}. CONTRATACIONES MENORES (HASTA 8 UIT)"] + texto_grupos([("Por cotizar", menores)], ahora, str)
     if con_uniq:
         lineas += ["", f"{next(numero)}. COTIZACIONES UNIQ ACTIVAS"]
         if not convs:

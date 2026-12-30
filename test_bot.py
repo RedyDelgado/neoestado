@@ -300,6 +300,19 @@ assert "1 proceso nuevo" in asunto and "UNIQ" not in asunto, asunto
 assert "Cotizaciones UNIQ" not in html and "Coincidencias por palabra clave" not in html and "Palabras clave" not in html
 assert "Entidades que sigues" in html and "UNIQ" not in texto and "COINCIDENCIAS" not in texto
 
+# Contrataciones menores: juntas en su propia sección, antes que todo lo demás, sin repetirse y con lo que coincide.
+menor_a = dict(proceso, id="m-1", tipo="Contratación menor", titulo="MANTENIMIENTO DE JARDINES", url="https://x/m1", cierre=datetime(2026, 9, 30, 9, 0, tzinfo=uniq.LIMA))
+menor_b = dict(menor_a, id="m-2", titulo="COMPRA DE TONER", url="https://x/m2", cierre=datetime(2026, 9, 29, 9, 0, tzinfo=uniq.LIMA))
+zona_m = {"region": "CUSCO", "provincia": None}
+asunto, texto, html = informe.construir_informe(ahora, ["mantenimiento"], [], [("mantenimiento", [menor_a])], [("SEACE · x", True, "1", "x")],
+                                                [("MUNICIPALIDAD DISTRITAL DE ECHARATI", [menor_a, proceso])], [(zona_m, [menor_b])], True, False)
+assert "0 coincidencias" in asunto and "2 contrataciones menores" in asunto, asunto
+assert html.count("https://x/m1") == 1 and html.count("https://x/m2") == 1 and "Coincide: «mantenimiento»" in html
+assert html.index("Contrataciones menores (hasta 8 UIT)") < html.index("https://x/m2") < html.index("https://x/m1") < html.index("Entidades que sigues")
+assert "CONTRATACIONES MENORES (HASTA 8 UIT)" in texto and texto.count("https://x/m1") == 1 and "Hay 2 contrataciones menores" in texto
+sin_menores = lambda ok: informe.construir_informe(ahora, [], [], [], [("SEACE · x", ok, "", "x")], [("ECHARATI", [proceso])], [], True, False)[1]
+assert "Hoy no hay contrataciones menores" in sin_menores(True) and "contrataciones menores" not in sin_menores(False)  # una falla no se da por «no hay»
+
 # Empleos: SERVIR (HTML de la página), Empleos Perú (JSON), filtros por lugar / palabra / sueldo y el informe.
 import empleos
 
