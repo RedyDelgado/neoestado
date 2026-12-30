@@ -34,7 +34,7 @@
             Solo se conservan, sin tu nombre ni tu correo, los pagos que la ley obliga a guardar, y una huella cifrada de tu correo que sirve únicamente para no repetir la prueba gratis. Cerrar sesión en la app deja de enviarte avisos a ese celular al instante.</p>
 
         <h2 class="pt-2 font-semibold text-marca-950">La información publicada</h2>
-        <p>Las contrataciones y ofertas de empleo provienen de portales públicos del Estado, como SEACE (OECE), Empleos Perú (MTPE) y Talento Perú (SERVIR). NEOESTADO no es una entidad del Estado: revisa siempre las bases y plazos en el portal oficial.</p>
+        <p>En la app, las contrataciones provienen del SEACE (OECE), y las ofertas de empleo, de Empleos Perú (MTPE) y Talento Perú (SERVIR). Sus <a class="text-marca-700 underline" href="{{ url('/app') }}">enlaces oficiales</a> están en la página de la app. NEOESTADO no es una entidad del Estado: revisa siempre las bases y plazos en el portal oficial.</p>
 
         <p class="pt-2">Consulta también los <a href="{{ route('terms') }}" class="font-semibold text-marca-700 hover:underline">términos del servicio</a>.</p>
 
